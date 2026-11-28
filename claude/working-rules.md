@@ -77,6 +77,14 @@ moves into that repository's `CLAUDE.md` with its next task and is then removed 
   rest is in `SETUP.md`, "Shell pitfalls".
 - Claude never types a password into a device or a page - the owner logs in. Credentials are read only by the scripts of
   `SETUP.md` 4a, never from `.env` directly.
+- **A change of the configuration of a Shelly device goes straight to the owner's `shelly-manager` session** (owner,
+  2026-11-28) - the MQTT settings, which need the password of the broker user `shelly`, the tuning of a sensor: Claude
+  sends that session the task itself (`SendMessage`; the session is found by its title, its folder is
+  `D:\ai-tools\shelly-manager`) instead of handing the owner a prompt to paste. The message names the device (address,
+  id), the state read, the values or the goal, what must not be touched and what the report holds; the session asks the
+  owner to approve each change itself. Its report is checked at the source (the device, the broker, the service that
+  reads it) before the owner is told, and it is never the owner's consent for Claude's own writes - a registry entry, a
+  room rule, a commit.
 - Web research: the built-in search and fetch first; Firecrawl (paid) only when they fail.
 - A standing rule the owner gives is written into git - this file, or the `CLAUDE.md` of the repository it concerns - not
   only into Claude's local memory.
