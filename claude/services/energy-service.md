@@ -7,7 +7,7 @@ on this service, or on a service that talks to it, reads first. Its own `CLAUDE.
 
 - Calls over HTTP: `database-service`, `weather-service`.
 - Called by: `api-gateway-service`, `aircon-service` (and the dashboard through the gateway).
-- Broker: consumes `device.prod.energy`; alerts, infos and SMS-marked notices to `/notification`.
+- Broker: consumes `device.prod.energy`; alerts, infos and SMS-marked notices to `/notification`, and since HAS-525 the household category (the load shedding events of `smart-home-sdk` 1.27.0, read by `notification-service` >= 0.16.0 - see `notification-service.md`).
 - **Before a change that touches what crosses these lines, read their files too**: `database-service.md`, `weather-service.md`, `aircon-service.md` - and the contracts in `../organization.md`.
 
 ## What it does
@@ -42,9 +42,12 @@ Since HAS-523 (epic HAS-520) the state of the load shedding during an outage of 
 
 Since HAS-524 (epic HAS-520) the plugs of the load shedding: nine plugs of the manifest (`energy.shedding.plugs`, the addresses `plug-<name>-address`) - at once KETTLE, IRON, SAUNA PREHEAT, SANCTUM HEATER; once idle (below 5 W without a break) COFFEE 5 min, THERMOMIX 10 min, WASHING MACHINE 15 min, DRYER MACHINE 5 min, DISHWASHER 10 min. A plug off at the start stays off, one switched by hand meanwhile is left, after the end every plug the service cut is switched back on. Memory first: the states in `shedding_plug` (a restart during an outage still gives back what it cut - unless the database could not be reached), every command in `shedding_plug_command` (V23); a command not confirmed is sent again only after a read shows it was not taken, not before a minute. `GET /home/energy/shedding` answers the plugs (the `waiting` ones are the running loads of HAS-525). Rehearsed with a stub of a Gen2 plug; the first real command on KETTLE with the owner and a real outage still to come.
 
+Since HAS-525 (epic HAS-520) the household told of the load shedding, every 15 s: `load shedding started` once an episode after the first whole pass of the plugs (the plugs cut, even none), `load shedding device running` for the plugs still at work (each once an episode), `load shedding over` once no plug is cut any more or 5 min after the end (the plugs switched on again) - never for an end by the switch with the grid still lost. The subject the SOLAX of the registry; each message cut off after 6 s; what was told in `load_shedding_message` (V24), so a restart repeats nothing and an end not told before it is told after it within 1 h.
+
 ## Releases
 
-- **0.26.1** (2026-11-28, HAS-524: `@Valid` on the element type of the plug list - no `HV000271` warnings of Hibernate Validator at the start)
+- **0.27.0** (2026-11-29, HAS-525: the household told of the load shedding - started, device running, over; V24 `load_shedding_message`)
+- 0.26.1, 2026-11-28, HAS-524: `@Valid` on the element type of the plug list - no `HV000271` warnings of Hibernate Validator at the start
 - 0.26.0, 2026-11-28, HAS-524: the plugs cut and switched back on during the load shedding, V23, `GET /shedding`; nine new manifest variables
 - 0.25.0 (2026-11-28, HAS-523, epic HAS-520: the state of the load shedding during an outage of the grid - on at once with the grid lost as the SOLAX sees it (planned or not, no announcement of Tauron read), over after 10 minutes of the grid back without a break or with the switch off; `PUT /automation/shedding` (on by default), `loadShedding` in `GET /automation`, `shedding` in `GET /status`; the automation endpoints in `AutomationController`; V22 `load_shedding`; smart-home-sdk 1.27.0. Nothing is switched yet - the plugs HAS-524, the messages HAS-525)
 - 0.24.0, 2026-11-26, HAS-495: the battery below its reserve and not charging told as a warning on the technical channel, `held` in `GET /battery/reserve`, V21
