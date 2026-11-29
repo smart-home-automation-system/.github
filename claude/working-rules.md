@@ -100,10 +100,8 @@ moves into that repository's `CLAUDE.md` with its next task and is then removed 
 
 ## Java written by Claude
 
-- Controller -> service -> repository: a controller never injects a repository.
-- A branch on the value of a `Mono` is a chain (`filter`, `switchIfEmpty`), not an `if` or a ternary; pure helpers
-  without a publisher may keep their `if`.
-- Classes are imported, never fully qualified inline - in tests too.
+The style rules of the Java Claude writes are in `java-style.md` (imported beside this file, 2026-11-29); a new one goes
+there.
 
 ## Device registry
 
