@@ -13,7 +13,8 @@ aircon, amx, appliance, blinds, boiler, database, energy, gate, heating, light, 
 
 ## Releases
 
-- **1.27.0** (HAS-521: the household events of load shedding - `load shedding started`, `load shedding device running`, `load shedding over` - and the optional `HouseholdNotification.devices`, epic HAS-520; notification-service (HAS-522) reads them before energy-service publishes them)
+- **1.28.0** (HAS-545: the household events of a room opening left open in the cold - `room opening open cold` (an alarm) and `room opening closed` (its end, `reminder` 0), epic HAS-543; no new field; notification-service (HAS-546) reads them before heating-service publishes them (HAS-547))
+- 1.27.0 (HAS-521: the household events of load shedding - `load shedding started`, `load shedding device running`, `load shedding over` - and the optional `HouseholdNotification.devices`, epic HAS-520; notification-service (HAS-522) reads them before energy-service publishes them)
 - 1.26.0 (HAS-509: `MemberPermission.amplifier_unlock` - the button of media-service that unhangs the amplifier after a loss of the grid, epic HAS-508; database, presence, appliance, gate and the dashboard read it before it is granted to anybody)
 - 1.25.0 (HAS-480: `GateOpenSource.panel` - the entrance panel at the door as a third way to open the driveway gate, epic HAS-479; `fromValue` throws on a value it does not know, so notification-service (HAS-481) reads it before gate-service publishes it (HAS-483)
 - 1.24.0, HAS-456: `DeviceKind` smoke detector / co detector / heat detector at once, `SmartVendor.xsense` with `XsenseBinding` (the serial of the base station, the id it gives a detector), `HouseholdEvent` fire alarm / fire alarm over and the optional `HouseholdNotification.room` - database-service (HAS-457) and the dashboard (HAS-458) move first, notification-service (HAS-462) reads the events before safety-service publishes (HAS-461)
