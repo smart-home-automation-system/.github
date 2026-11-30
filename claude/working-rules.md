@@ -71,6 +71,19 @@ moves into that repository's `CLAUDE.md` with its next task and is then removed 
 - "The service starts locally" of a Definition of Done is met by a clean start of the pod (owner, 2026-10-26).
 - A task the owner abandons is Done with the label `abandoned`; it is not counted as delivered and not proposed again.
 
+## One session per task
+
+- **Every task is worked on in a session of its own** (owner, 2026-11-30). The main session is where the next task is
+  chosen: once the owner confirms a task there, Claude starts a new session for it (`start_session`, `user_asked`) and
+  the work - implementation, reviews, release, deploy, quality gate, the move to "Done" - happens in that session, not
+  in the main one.
+- **A task session stays active only while the task waits on something** - the owner's look or approval, a real event, a
+  check left to observation (as HAS-515 and HAS-562 did at the start of this rule). Then it is the visible reminder that
+  something is pending, beside the status in Jira.
+- **When nothing of the task is left to do or to wait for**, the task session tells the owner so and asks whether it may
+  be archived. Before it is archived, the outcome is reported back to the main session (`SendMessage`), and the next
+  task is chosen there.
+
 ## The workspace and this machine
 
 - Other Claude sessions work in this workspace: never loop git over all repositories, never `checkout` a repository that
