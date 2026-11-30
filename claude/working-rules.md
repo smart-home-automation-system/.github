@@ -30,6 +30,11 @@ moves into that repository's `CLAUDE.md` with its next task and is then removed 
   reviews that really ran.
 - A PR is ready only with every check green and zero new Sonar issues - read the issue list
   (`api/issues/search?componentKeys=...&pullRequest=<n>&resolved=false`), a passed quality gate can hide them.
+- **A fix of Sonar findings on an open PR is pushed at once** (owner, 2026-11-30): CI and Sonar on GitHub take long, so a
+  commit holding only the fixes of the issues Sonar reported on that PR is committed and pushed without asking and
+  without the owner's look in IntelliJ - after `mvn verify` and both reviews on that diff, recorded on the PR as before.
+  Nothing else rides with it; the first version of a change, and every other later change, still waits for the owner's
+  look in IntelliJ and his go-ahead.
 - The owner merges every PR. Never merge and never offer to; report it ready and wait.
 - A prerequisite change in another repository is folded into the active task - no extra Jira task; a repository without
   a `CLAUDE.md` gets one in the same PR.
