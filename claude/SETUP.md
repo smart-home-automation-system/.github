@@ -227,6 +227,13 @@ SHA-256 of the account password) of the Solarman Smart account, read by
 `claude/scripts/solarman-api.sh`, which takes the token itself and never prints it:
 `bash organization-repository/claude/scripts/solarman-api.sh <path below the host> [curl args]`.
 
+The Electrolux Group Developer API (the oven, HAS-528) too: `ELECTROLUX_API_KEY` and
+`ELECTROLUX_ACCESS_TOKEN` taken by the owner on developer.electrolux.one (Dashboard - the token
+expires and is taken again there), read by `claude/scripts/electrolux-api.sh`, which sends **GET only**
+and refuses the command and token paths:
+`bash organization-repository/claude/scripts/electrolux-api.sh <path below /api/v1/>`,
+with its own allow rule (`Bash(bash organization-repository/claude/scripts/electrolux-api.sh:*)`).
+
 Docker Hub (the `cleanup-dockerhub` skill) too: `DOCKERHUB_USERNAME` / `DOCKERHUB_TOKEN` (a
 personal access token with Read, Write, Delete), read by `claude/scripts/dockerhub-api.sh`,
 which logs in itself and never prints the token or the JWT:
