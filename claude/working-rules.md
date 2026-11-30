@@ -51,6 +51,10 @@ moves into that repository's `CLAUDE.md` with its next task and is then removed 
   released and available before its consumer is pushed.
 - Verifying the rollout (the pod, its image digest against Docker Hub, a clean start) and closing the docs afterwards are
   Claude's, unasked.
+- **A new secret key is a block for the owner's own secrets manifest** (owner, 2026-11-30): he keeps the manifest that
+  creates the secrets in a file of his own that Claude cannot read. Claude gives a ready block in the shape of a
+  Kubernetes `Secret` (name, namespace, `stringData` with `<value>` placeholders and where each value comes from) to paste
+  there - never a `kubectl patch` / `kubectl create secret` command. A task that needs no new key says so.
 - A newly mandatory variable is no blocker for the owner's local runs (he keeps an IntelliJ env file) - name it.
 - A step that needs Docker is never skipped when Docker is down - ask the owner.
 
