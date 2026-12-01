@@ -56,7 +56,7 @@ code. After a release: the history goes into that file, the row here changes onl
 | `ai-service` | 6004 | AI integration (Spring AI 2.0 `ChatClient`, OpenAI). | **0.2.1** |
 | `database-service` | 6005 | The persistence facade: the household registry (members, roles, rooms, permissions, profiles, push subscriptions, household requests), the **device registry** of every device of the house (the Eaton configuration of amx-service is served from it) and the calendar of the house. A new `DeviceKind` or vendor is readable only from the release that added it - no rollback below it once a device of that kind is stored. | **0.29.0** (2026-11-26, HAS-510) |
 | `water-service` | 6006 | Hot water (the tank, the flag boiler-service polls, the circulation pump and its automation), the water meter of the house (the Neo valve: readings, consumption, alarms, the valve command, the bills) and the water softener (the iQua cloud: state, history, alerts, regeneration, live flow). State in memory: `Recreate`, never scaled. | **0.19.0** (2026-11-09, HAS-401) |
-| `boiler-service` | 6007 | Drives the furnace and both pumps as relays of one Shelly Pro 4 from what heating-service and water-service ask for; alerts when that Shelly stops answering. A local run drives the real relays. | **1.4.0** (2026-10-23, HAS-306) |
+| `boiler-service` | 6007 | Drives the furnace and both pumps as relays of one Shelly Pro 4 from what heating-service and water-service ask for; alerts when that Shelly stops answering. Reads the power guard in front of the Pro 4 in every pass (FURNACE GUARD, read only - the cut is HAS-559 / HAS-560) and alerts when it stops answering (HAS-558). A local run drives the real relays. | **1.5.0** (2026-12-01, HAS-558) |
 | `shelly-cloud-service` | 6008 | Shelly cloud integration - a **skeleton** (Actuator only, no endpoints). | **0.1.1** |
 | `presence-service` | 6009 | Household presence: UniFi clients matched against the household registry every minute, status changes stored, four routed reports (a GET allowlist - every new endpoint needs a gateway release), an alert when the detection does not run. `GET /home/presence/residents/presence` is read by water, light, appliance, aircon, gate and notification. `Recreate`, never scaled. | **0.8.0** (2026-11-26, HAS-511) |
 | `weather-service` | 6010 | The weather station (Shelly WS90 through a BTHome gateway) and the air quality sensor (BleBox): the current state, the history, the alerts of silence and the smog told to the household. `GET /home/weather/current` is read by blinds, energy, gate, amx and heating. Routed as a GET allowlist - every new endpoint needs a gateway release. `Recreate`, never scaled. | **0.8.0** (2026-11-13, HAS-437) |
@@ -78,11 +78,11 @@ Do not confuse `api-gateway-service` (HTTP edge) with `amx-service` (AMX hardwar
 | `cholewa-commons` | Common utilities: the error contract, the pooled R2DBC factory, English validation messages, the RabbitMQ connection name, `NotificationPublisher`, the required properties, `DomainExceptionProcessor`, Logbook in the reactive chain, the scheduler pool and `ScheduledPass`. | ai, aircon, amx, api-gateway, appliance, blinds, boiler, database, energy, gate, heating, light, media, notification, presence, safety, shelly-cloud, water, weather | **2.0.0** (HAS-494) |
 | `cholewa-security` | Security / auth. | none yet — kept for possible future auth in `api-gateway-service` | **1.0.0** |
 | `smart-home-sdk` | Shared domain / API models (household, device registry, calendar, device events, household notifications). | aircon, amx, appliance, blinds, boiler, database, energy, gate, heating, light, media, notification, presence, safety, shelly-cloud, water, weather | **1.28.0** (HAS-545) |
-| `shelly-client` | Models of what a Shelly answers and publishes, reactive HTTP clients (Gen2+ RPC, Gen1) and the MQTT decoder. | aircon, appliance, blinds, energy, gate, heating, light, water, weather (2.7.0); boiler (2.1.0 - its clients switched off); shelly-cloud (still on 1.0.0) | **2.7.0** (HAS-389) |
+| `shelly-client` | Models of what a Shelly answers and publishes, reactive HTTP clients (Gen2+ RPC, Gen1) and the MQTT decoder. | aircon, appliance, blinds, energy, gate, heating, light, water, weather, boiler (2.7.0 - its clients switched off in boiler); shelly-cloud (still on 1.0.0) | **2.7.0** (HAS-389) |
 
-Versions in the services (2026-11-07): `cholewa-commons` 2.0.0 on aircon, api-gateway, appliance, database, energy, gate, heating, light, media, notification and presence; 1.14.0 on amx, blinds, safety and weather; 1.13.0 on water; 1.11.0 on boiler;
+Versions in the services (2026-11-07): `cholewa-commons` 2.0.0 on aircon, api-gateway, appliance, database, energy, gate, heating, light, media, notification, presence and boiler; 1.14.0 on amx, blinds, safety and weather; 1.13.0 on water;
 1.7.0 on ai and shelly-cloud.
-`smart-home-sdk` 1.28.0 on heating and notification; 1.27.0 on aircon, energy and media; 1.26.0 on appliance, database, gate, light and presence; 1.25.0 on amx; 1.24.0 on blinds and safety; 1.21.0 on weather; 1.18.0 on water; 1.12.0 on boiler; 1.3.0 on
+`smart-home-sdk` 1.28.0 on heating, notification and boiler; 1.27.0 on aircon, energy and media; 1.26.0 on appliance, database, gate, light and presence; 1.25.0 on amx; 1.24.0 on blinds and safety; 1.21.0 on weather; 1.18.0 on water; 1.3.0 on
 shelly-cloud. Every service takes the latest with its next task (see Toolchain).
 
 `cholewa-commons` and `cholewa-security` are intentionally hosted on the personal
@@ -249,7 +249,7 @@ every consumer:
     the message to the administrators of the household after the Discord post - for the few
     messages nobody may miss (a lost grid, a planned outage); an SMS costs. Queues have a 1-hour TTL and no dead-letter queue (accepted 2026-10-05): a
     publisher that cares repeats. Publishers: `heating-service` (silent sensors),
-    `boiler-service` (the boiler Shelly), `weather-service` (the weather station and its gateway), `light-service`
+    `boiler-service` (the boiler Shelly; its power guard - HAS-558), `weather-service` (the weather station and its gateway), `light-service`
     (the Shelly lights and the sensors of the occupancy, the empty house), `blinds-service` (the Shelly blinds,
     unconfirmed commands), `amx-service` (the frame server of the AMX master, HAS-309) `appliance-service` (the plugs of the appliances, HAS-280) `weather-service` also the silence of the air quality sensor and, in the `household` category, the smog - HAS-429; `water-service` (the mains water, the water valve and frost - HAS-319; the flow - HAS-320; a circulation that does not warm the return - HAS-405; the water softener - HAS-399) `aircon-service` (an air conditioner not answering - HAS-383), `presence-service` (the detection passes skipped - HAS-476), `safety-service` (the detectors and the base - HAS-463), `gate-service` (the doorbell and the gate, `household` - HAS-452), `safety-service` (the fire alarm, `household` - HAS-461) and `energy-service` (the daily summary - HAS-339; the outages of the grid, by SMS too - HAS-334; the planned outages of Tauron, by SMS too - HAS-337; the silence of its sources and the overload of a phase - HAS-332; the alarms of the SOLAX - HAS-329; the faults of the SOFAR - HAS-330). `GET /home/notification/skippy?message=&level=`
     through a port-forward is the smoke test.
@@ -457,7 +457,7 @@ monitoring through the household notifications.
 
 - **Target: Java 21, Spring Boot 4.1.x** (`spring-boot-starter-parent`), Maven, groupId
   `cloud.cholewa`. The migration from Java 17 / Boot 4.0.1 is **finished** for every repository
-  (2026-08-13); its chronicle is in `history.md`. Every service is on Boot **4.1.1**, boiler, water and weather on **4.1.2**, amx, blinds and safety on **4.1.3**, aircon, api-gateway (with Spring Cloud 2026.0.0), appliance, database, energy, gate, heating, light, media, notification and presence on **4.2.0**.
+  (2026-08-13); its chronicle is in `history.md`. Every service is on Boot **4.1.1**, water and weather on **4.1.2**, amx, blinds and safety on **4.1.3**, aircon, api-gateway (with Spring Cloud 2026.0.0), appliance, database, energy, gate, heating, light, media, notification, presence and boiler on **4.2.0**.
 - **Spring Boot and the own libraries follow one rule**: when a newer release exists, the
   repository being worked on moves to it in that task (a no-op bump included); the others follow
   with their next task. A mixed fleet after a release is the expected state, not drift to
@@ -466,7 +466,7 @@ monitoring through the household notifications.
 - **The Maven plugins the Boot parent manages carry no version of their own** (owner, 2026-11-24): `maven-enforcer-plugin`,
   `maven-surefire-plugin`, `versions-maven-plugin` and `maven-dependency-plugin` take the version of the parent; only a
   plugin Boot does not manage (`tidy-maven-plugin`) keeps a property, at its latest. Each repository drops the pins in its
-  next task (done: cholewa-commons, energy-service).
+  next task (done: cholewa-commons, energy-service, boiler-service).
 - What the migration taught, still true for every new service or bump:
   - Boot 4 dropped `layertools`: the image starts with `-jar application.jar`, the `Dockerfile`
     extracts with `-Djarmode=tools ... extract --layers`.
