@@ -16,23 +16,30 @@ Drives the furnace and both pumps as relays of one Shelly Pro 4; alerts when tha
 
 Since HAS-558 (epic HAS-556) it reads the **power guard** of the Pro 4 in every pass - FURNACE GUARD, a Shelly Plus 1PM
 in series before it (`shelly.actor.plus.guard.*`, HTTP RPC by address: no MQTT and no registry entry, on purpose) -
-as the last step of the pass, after the furnace, with its own `onErrorResume`. **Read only**: the cut and the check of
-the return are HAS-560, the dashboard HAS-561. The
+as the last step of the pass, after the furnace, with its own `onErrorResume`. It is switched by the cut of HAS-560
+alone (below); the dashboard is HAS-561. The
 guard has a monitor of its own (`PowerGuardAvailabilityMonitor`, the rules of the Pro 4 monitor: an alert after 5 min,
 a reminder every hour, an info on the return - "The Shelly of the furnace cannot be restarted automatically"), and
 `GET /home/boiler/status` shows `powerGuard` (`output`, `lastMessage`), left out until the guard answered once.
 
-Since HAS-559 it **decides when the power of a hung Pro 4 would be cut** - a dry run (`boiler.power-guard.enabled:
-false`, `true` refused at the start until HAS-560): a cut is due after 3 passes in a row in which the Pro 4 said nothing
+Since HAS-560 (1.7.0) it **cuts the power of a hung Pro 4** for 15 s - one `Switch.Set?id=0&on=false&toggle_after=15`
+to the guard, never retried, a warn with the attempt; an info when the Pro 4 answers again, with its silent period; a
+guard read off with no own cut in the last minute switched back on with a warn. `boiler.power-guard.enabled` is `true`
+in the manifest (`false` - a dry run - by default, so that no run outside the cluster switches the guard); the owner
+enabled it on 2026-12-01 without waiting for a real hang to judge the dry run. The rule of HAS-559: a cut is due after 3 passes in a row in which the Pro 4 said nothing
 at all to every call (no connection, no answer in time - an error status is a Pro 4 that is alive), with the guard
 answering with its relay on in the same pass and the pod up for 5 min; attempts 10 min and 30 min apart, at most 3 per
-outage and 6 per 24 h, an outage ending with a pass that proves the Pro 4. A due cut is a WARN line and a warn
-notification "would cut the power now (attempt n)"; a held one an INFO line with its reason; the hourly reminder of the
+outage and 6 per 24 h, an outage ending with a pass that proves the Pro 4. A held cut is an INFO line with its reason; the hourly reminder of the
 Pro 4 says when the cuts are used up. State in memory. **The Deployment runs one replica with `Recreate`** since
 1.6.0: during the rolling update of 1.5.0 two pods drove the same relays for a few seconds.
 
 ## Releases
 
+- **1.7.0** (2026-12-01, HAS-560: the cut is real - `Switch.Set?id=0&on=false&toggle_after=15` to the guard, never
+  retried, the return of the Pro 4 told as an info with its silent period, a guard found off with no own cut in the
+  last minute switched back on with a warn; `boiler.power-guard.enabled` no longer refused, `true` in the manifest
+  (`BOILER_POWERGUARD_ENABLED`) - enabled by the owner without waiting for a real hang. Deployed and verified the same
+  day: digest sha256:dc82d3f4 matches Docker Hub, a clean start, the first pass read the guard `output: true`)
 - **1.6.0** (2026-12-01, HAS-559: the decision when the power of the Pro 4 would be cut, in a dry run - `CallFailure`
   tells a silent call from an answered one, `PowerCutRule` / `PowerCutService` after the reports of the monitors, the
   reminder of the Pro 4 says when the cuts are used up; the Deployment moved to `Recreate`. Deployed and verified the
