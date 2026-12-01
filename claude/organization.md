@@ -77,7 +77,7 @@ Do not confuse `api-gateway-service` (HTTP edge) with `amx-service` (AMX hardwar
 |---|---|---|---|
 | `cholewa-commons` | Common utilities: the error contract, the pooled R2DBC factory, English validation messages, the RabbitMQ connection name, `NotificationPublisher`, the required properties, `DomainExceptionProcessor`, Logbook in the reactive chain, the scheduler pool and `ScheduledPass`. | ai, aircon, amx, api-gateway, appliance, blinds, boiler, database, energy, gate, heating, light, media, notification, presence, safety, shelly-cloud, water, weather | **2.0.0** (HAS-494) |
 | `cholewa-security` | Security / auth. | none yet — kept for possible future auth in `api-gateway-service` | **1.0.0** |
-| `smart-home-sdk` | Shared domain / API models (household, device registry, calendar, device events, household notifications). | aircon, amx, appliance, blinds, boiler, database, energy, gate, heating, light, media, notification, presence, safety, shelly-cloud, water, weather | **1.28.0** (HAS-545) |
+| `smart-home-sdk` | Shared domain / API models (household, device registry, calendar, device events, household notifications). | aircon, amx, appliance, blinds, boiler, database, energy, gate, heating, light, media, notification, presence, safety, shelly-cloud, water, weather | **1.29.0** (HAS-550) |
 | `shelly-client` | Models of what a Shelly answers and publishes, reactive HTTP clients (Gen2+ RPC, Gen1) and the MQTT decoder. | aircon, appliance, blinds, energy, gate, heating, light, water, weather, boiler (2.7.0 - its clients switched off in boiler); shelly-cloud (still on 1.0.0) | **2.7.0** (HAS-389) |
 
 Versions in the services (2026-11-07): `cholewa-commons` 2.0.0 on aircon, api-gateway, appliance, database, energy, gate, heating, light, media, notification, presence and boiler; 1.14.0 on amx, blinds, safety and weather; 1.13.0 on water;
@@ -135,8 +135,9 @@ every consumer:
   `BleboxBinding` alone (the IPv4 address and the `deviceId` of `GET /info` - 12 hex digits, lower case),
   with the **second new vendor `blebox`**. weather-service reads by `?kind=`, so no other service moves for
   it; `database-service` (HAS-425) and the dashboard (HAS-426) move before the sensor is stored.
-  **Garage gates (1.23.0, HAS-470, epic HAS-442)**: a `gate` with `openingSensors` is a garage gate (its state
-  is known), a `gate` without one the driveway gate - the same field as for blinds, so a whole-device `PUT`
+  **Garage gates (1.23.0, HAS-470, epic HAS-442)**: a `gate` with `openingSensors` is a gate whose state is known
+  (since 1.29.0 the driveway gate may carry one too - which gate is the driveway gate is the rule of gate-service, by
+  the room of the registry), a `gate` without one is opened blind - the same field as for blinds, so a whole-device `PUT`
   without the list removes the link. Four household events of a gate left open, `reminder` 0-10 as before: the
   publisher stops repeating at 10 (owner, 2026-11-18).
   **Fire detectors (1.24.0, HAS-456, epic HAS-455)**: `smoke detector`, `co detector` and `heat detector` came at
@@ -158,6 +159,10 @@ every consumer:
   door of sanctum) open while it is cold outside; the garage gate keeps its own events. No new field: `subject` (the sensor),
   `deviceId`, `room`, `openSince`, `temperature`, `reminder` 0-10. notification-service (HAS-546) reads them before
   heating-service publishes them (HAS-547).
+  **The driveway gate left open (1.29.0, HAS-550, epic HAS-548)**: `HouseholdEvent` gains `driveway gate open long` (the one
+  alarm - open for long, whoever is or is not at home; no cold and no empty-house event) and `driveway gate closed` (its end,
+  `reminder` 0) - events of their own, never worded as a garage gate. No new field: `subject` (the gate), `deviceId`,
+  `openSince`, `reminder` 0-10. notification-service (HAS-551) reads them before gate-service publishes them (HAS-552..554).
 - **`shelly-client` 2.0.0** registers three beans in every WebFlux application that bumps it
   (`ShellyRpcClient`, `ShellyGen1Client`, `ShellyMqttDecoder`; `shelly.client.enabled: false`
   keeps them out). States are text, not enums; what a device did not send is `null`; nothing
