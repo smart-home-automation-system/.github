@@ -6,7 +6,7 @@ on this service, or on a service that talks to it, reads first. Its own `CLAUDE.
 ## Depends on - read also
 
 - Calls over HTTP: `database-service`.
-- Called by: `api-gateway-service`, `amx-service`, `blinds-service`, `energy-service`, `gate-service` (and the dashboard through the gateway).
+- Called by: `api-gateway-service`, `amx-service`, `blinds-service`, `energy-service`, `gate-service`, `heating-service` (`GET /home/weather/current`, since heating 1.24.0 - HAS-547) (and the dashboard through the gateway).
 - Broker: consumes `device.prod.weather`; alerts and the smog (`household`) to `/notification`.
 - **Before a change that touches what crosses these lines, read their files too**: `database-service.md`, `amx-service.md`, `blinds-service.md`, `energy-service.md`, `gate-service.md` - and the contracts in `../organization.md`.
 

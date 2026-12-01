@@ -5,10 +5,10 @@ on this service, or on a service that talks to it, reads first. Its own `CLAUDE.
 
 ## Depends on - read also
 
-- Calls over HTTP: `database-service`.
+- Calls over HTTP: `database-service`, `weather-service` (`GET /home/weather/current`, since 1.24.0 - HAS-547).
 - Called by: `api-gateway-service`, `boiler-service`, `aircon-service` (and the dashboard through the gateway).
-- Broker: consumes `/temperature` (from amx-service) and `device.prod.heating`; alerts to `/notification`.
-- **Before a change that touches what crosses these lines, read their files too**: `database-service.md`, `boiler-service.md`, `aircon-service.md` - and the contracts in `../organization.md`.
+- Broker: consumes `/temperature` (from amx-service) and `device.prod.heating`; alerts to `/notification`, and since 1.24.0 the `household` category (`room opening open cold` / `room opening closed`, read by notification-service >= 0.17.0).
+- **Before a change that touches what crosses these lines, read their files too**: `database-service.md`, `weather-service.md`, `notification-service.md`, `boiler-service.md`, `aircon-service.md` - and the contracts in `../organization.md`.
 
 ## What it does
 
@@ -16,6 +16,13 @@ Heating control; watches the temperature sensors (an alert after 24 h of silence
 
 ## Releases
 
+- **1.24.0** (2026-12-01, HAS-547, epic HAS-543: a room opening left open while it is cold outside told to the household -
+  every minute the opening sensors of `heating.window.cold-alarm.rooms` (`sanctum`, the door - registry 162, HAS-544): open
+  15 min below 15 C outside (a fresh reading of weather-service) is `room opening open cold`, repeated every 30 min up to
+  10 times, its closing told once; a temperature not known keeps a running alarm; episodes in V8 `room_opening_cold_alert`,
+  written once the broker confirmed the message. Spring Boot 4.2.0 with cholewa-commons 2.0.0 (`spring-boot-starter-rabbitmq`,
+  the broker from `RabbitConnectionDetails`), smart-home-sdk 1.28.0. PR #50; migration rehearsed 1.23.2 -> 1.24.0 -> 1.23.2;
+  deployed 2026-12-01, digest sha256:40e78372...)
 - **1.23.2** (2026-11-13, HAS-433: imports instead of fully qualified names, the MapStruct expression through `@Mapper(imports)`; smart-home-sdk 1.21.0
 - 1.23.1, 2026-11-12, HAS-421: the write of a window sensor reading bounded at 30 s - it is part of the chain of the device listener
 - 1.23.0, 2026-11-11, HAS-419: the last reading of every window sensor stored in `window_sensor_reading` (V7) and read back at the start as not confirmed - an older value a restarted gateway restores is ignored (an INFO once per sensor and start), an equal or newer one confirms or replaces it

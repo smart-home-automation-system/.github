@@ -28,14 +28,14 @@ code. After a release: the history goes into that file, the row here changes onl
 |---|---|---|
 | `api-gateway-service` | ai, aircon, amx, appliance, blinds, boiler, database, energy, gate, heating, light, media, presence, safety, water, weather | - |
 | `amx-service` | database, weather, gate | blinds, light, gate |
-| `heating-service` | database | boiler, aircon |
+| `heating-service` | database, weather | boiler, aircon |
 | `notification-service` | database, presence | - |
 | `ai-service` | - | - |
 | `database-service` | - | amx, heating, notification, water, presence, weather, blinds, light, appliance, energy, aircon, gate, safety, media |
 | `water-service` | database, light, presence | boiler |
 | `boiler-service` | heating, water | - |
 | `presence-service` | database | notification, water, light, appliance, aircon, gate |
-| `weather-service` | database | amx, blinds, energy, gate |
+| `weather-service` | database | amx, blinds, energy, gate, heating |
 | `blinds-service` | database, amx, weather | safety |
 | `light-service` | database, amx, presence | water, safety |
 | `appliance-service` | database, presence | - |
@@ -51,7 +51,7 @@ code. After a release: the history goes into that file, the row here changes onl
 |---|---|---|---|
 | `api-gateway-service` | 6200 | Spring Cloud Gateway - the **only** entry point into the cluster from outside; static routes to the services over k8s DNS (see External traffic). A new routed path of a service is a gateway release. | **0.14.0** (2026-11-27, HAS-516) |
 | `amx-service` | 6001 | The bridge to the AMX control system: one permanent TCP socket to the frame server of the Television master (every Eaton frame of both gateways in, Eaton commands out) and a second one to the panel server of the Office master (the door panels of the entrance and the hall: doorbell, outside temperature, gate button). Publishes the room temperatures and the Eaton `DeviceEvent`; its HTTP side is only writes (`/home/amx/**`). The line protocols are pinned in `amx/CLAUDE.md`. | **2.8.0** (2026-11-23, HAS-487) |
-| `heating-service` | 6002 | Heating control: rooms, heaters and their schedules (read and written through the API), the house switch, the temperature sensors (Eaton, Shelly, BLU), open windows holding a room (`window` in `GET /rooms`), the stored temperature history. `GET /home/heating/rooms` is read by aircon-service and the dashboard; `GET /status/active` by boiler-service. | **1.23.2** (2026-11-13, HAS-433) |
+| `heating-service` | 6002 | Heating control: rooms, heaters and their schedules (read and written through the API), the house switch, the temperature sensors (Eaton, Shelly, BLU), open windows holding a room (`window` in `GET /rooms`), a room opening left open in the cold told to the household (first the door of sanctum, HAS-547), the stored temperature history. `GET /home/heating/rooms` is read by aircon-service and the dashboard; `GET /status/active` by boiler-service. | **1.24.0** (2026-12-01, HAS-547) |
 | `notification-service` | 6003 | Consumes the `alert`, `info` and `household` queues and delivers them: the technical Discord channel, and for the household Polish wording (`HouseholdMessages`) over Discord, Web Push and SMS (SMSAPI); the household requests texted at 08:00 with evening reminders. Deliberately not routed. A new `HouseholdEvent` must be readable here before its publisher sends it. | **0.17.0** (2026-12-01, HAS-546) |
 | `ai-service` | 6004 | AI integration (Spring AI 2.0 `ChatClient`, OpenAI). | **0.2.1** |
 | `database-service` | 6005 | The persistence facade: the household registry (members, roles, rooms, permissions, profiles, push subscriptions, household requests), the **device registry** of every device of the house (the Eaton configuration of amx-service is served from it) and the calendar of the house. A new `DeviceKind` or vendor is readable only from the release that added it - no rollback below it once a device of that kind is stored. | **0.29.0** (2026-11-26, HAS-510) |
@@ -59,7 +59,7 @@ code. After a release: the history goes into that file, the row here changes onl
 | `boiler-service` | 6007 | Drives the furnace and both pumps as relays of one Shelly Pro 4 from what heating-service and water-service ask for; alerts when that Shelly stops answering. A local run drives the real relays. | **1.4.0** (2026-10-23, HAS-306) |
 | `shelly-cloud-service` | 6008 | Shelly cloud integration - a **skeleton** (Actuator only, no endpoints). | **0.1.1** |
 | `presence-service` | 6009 | Household presence: UniFi clients matched against the household registry every minute, status changes stored, four routed reports (a GET allowlist - every new endpoint needs a gateway release), an alert when the detection does not run. `GET /home/presence/residents/presence` is read by water, light, appliance, aircon, gate and notification. `Recreate`, never scaled. | **0.8.0** (2026-11-26, HAS-511) |
-| `weather-service` | 6010 | The weather station (Shelly WS90 through a BTHome gateway) and the air quality sensor (BleBox): the current state, the history, the alerts of silence and the smog told to the household. `GET /home/weather/current` is read by blinds, energy, gate and amx. Routed as a GET allowlist - every new endpoint needs a gateway release. `Recreate`, never scaled. | **0.8.0** (2026-11-13, HAS-437) |
+| `weather-service` | 6010 | The weather station (Shelly WS90 through a BTHome gateway) and the air quality sensor (BleBox): the current state, the history, the alerts of silence and the smog told to the household. `GET /home/weather/current` is read by blinds, energy, gate, amx and heating. Routed as a GET allowlist - every new endpoint needs a gateway release. `Recreate`, never scaled. | **0.8.0** (2026-11-13, HAS-437) |
 | `blinds-service` | 6011 | Roller shutters: Eaton blinds through amx-service, Shelly Gen1 and Gen2 blinds, the real state, weather- and calendar-aware schedules, window sensors per blind, the pause of the schedules of a blind, unconfirmed commands and unreachable blinds alerted. `GET /home/blinds/events/gen1` is a `GET` with a side effect by design. Takes the command source `safety`. `Recreate`, never scaled. | **0.12.0** (2026-11-22, HAS-466) |
 | `light-service` | 6012 | Lights: Eaton lights through amx-service, Shelly lights, the real state, the occupancy of a room (presence and motion sensors), room rules (auto-off, motion-on, manual hold), the empty house with its presence simulation, the availability monitor. `GET /home/light/rooms/{room}` is read by water-service; takes the command source `safety`. `Recreate`, never scaled. | **0.14.0** (2026-11-27, HAS-530) |
 | `appliance-service` | 6013 | Appliance monitoring: the cycles of the washing machine, the dryer and the dishwasher from the power draw of their Shelly plugs, the household told when one finished and reminded until it is acknowledged (in the application or by the NFC tag of the appliance), the chores per member. `Recreate`, never scaled. | **0.10.0** (2026-11-26, HAS-512) |
@@ -80,9 +80,9 @@ Do not confuse `api-gateway-service` (HTTP edge) with `amx-service` (AMX hardwar
 | `smart-home-sdk` | Shared domain / API models (household, device registry, calendar, device events, household notifications). | aircon, amx, appliance, blinds, boiler, database, energy, gate, heating, light, media, notification, presence, safety, shelly-cloud, water, weather | **1.28.0** (HAS-545) |
 | `shelly-client` | Models of what a Shelly answers and publishes, reactive HTTP clients (Gen2+ RPC, Gen1) and the MQTT decoder. | aircon, appliance, blinds, energy, gate, heating, light, water, weather (2.7.0); boiler (2.1.0 - its clients switched off); shelly-cloud (still on 1.0.0) | **2.7.0** (HAS-389) |
 
-Versions in the services (2026-11-07): `cholewa-commons` 2.0.0 on aircon, api-gateway, appliance, database, energy, gate, light, media, notification and presence; 1.14.0 on amx, blinds, heating, safety and weather; 1.13.0 on water; 1.11.0 on boiler;
+Versions in the services (2026-11-07): `cholewa-commons` 2.0.0 on aircon, api-gateway, appliance, database, energy, gate, heating, light, media, notification and presence; 1.14.0 on amx, blinds, safety and weather; 1.13.0 on water; 1.11.0 on boiler;
 1.7.0 on ai and shelly-cloud.
-`smart-home-sdk` 1.28.0 on notification; 1.27.0 on aircon, energy and media; 1.26.0 on appliance, database, gate, light and presence; 1.25.0 on amx; 1.24.0 on blinds and safety; 1.21.0 on weather and heating; 1.18.0 on water; 1.12.0 on boiler; 1.3.0 on
+`smart-home-sdk` 1.28.0 on heating and notification; 1.27.0 on aircon, energy and media; 1.26.0 on appliance, database, gate, light and presence; 1.25.0 on amx; 1.24.0 on blinds and safety; 1.21.0 on weather; 1.18.0 on water; 1.12.0 on boiler; 1.3.0 on
 shelly-cloud. Every service takes the latest with its next task (see Toolchain).
 
 `cholewa-commons` and `cholewa-security` are intentionally hosted on the personal
@@ -257,7 +257,7 @@ every consumer:
     same TTL, no DLQ, but the payload is the **JSON `HouseholdNotification`** of `smart-home-sdk`
     1.13.0 - words composed by notification-service, in Polish, for the household's own Discord
     channel, SMS (SMSAPI) and Web Push (consumed from HAS-274 on; publishers `appliance-service`, `weather-service`
-    (the smog, HAS-429) and `gate-service` (the doorbell and the gate, HAS-452 - on an intercom channel of its own) and `safety-service` (the fire alarm, HAS-461 - texted and pushed to everybody) and `energy-service` (the load shedding - its start, the loads at work and its end, HAS-525)).
+    (the smog, HAS-429) and `gate-service` (the doorbell and the gate, HAS-452 - on an intercom channel of its own) and `safety-service` (the fire alarm, HAS-461 - texted and pushed to everybody) and `energy-service` (the load shedding - its start, the loads at work and its end, HAS-525) and `heating-service` (a room opening left open in the cold, HAS-547)).
     The VAPID private key and the SMSAPI token are in the secret `notification`; the public key is
     plain env of notification-service and database-service and the two copies change together
     (`deployment-tools/README.md`).
@@ -457,7 +457,7 @@ monitoring through the household notifications.
 
 - **Target: Java 21, Spring Boot 4.1.x** (`spring-boot-starter-parent`), Maven, groupId
   `cloud.cholewa`. The migration from Java 17 / Boot 4.0.1 is **finished** for every repository
-  (2026-08-13); its chronicle is in `history.md`. Every service is on Boot **4.1.1**, boiler, heating, water and weather on **4.1.2**, amx, blinds and safety on **4.1.3**, aircon, api-gateway (with Spring Cloud 2026.0.0), appliance, database, energy, gate, light, media, notification and presence on **4.2.0**.
+  (2026-08-13); its chronicle is in `history.md`. Every service is on Boot **4.1.1**, boiler, water and weather on **4.1.2**, amx, blinds and safety on **4.1.3**, aircon, api-gateway (with Spring Cloud 2026.0.0), appliance, database, energy, gate, heating, light, media, notification and presence on **4.2.0**.
 - **Spring Boot and the own libraries follow one rule**: when a newer release exists, the
   repository being worked on moves to it in that task (a no-op bump included); the others follow
   with their next task. A mixed fleet after a release is the expected state, not drift to
