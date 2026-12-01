@@ -36,8 +36,11 @@ Since HAS-454 `GET /home/gate/garage/alerts` - the open alarms and warnings of t
 
 Since HAS-485 every ring wakes the entrance panel (and the hall panel since HAS-502, through the same call) - `POST /home/amx/panel/doorbell` of amx-service (>= 2.6.0, k8s DNS, `internal.service.amx`) beside the stored ring and the household message, not behind its 60 s window; bounded at 5 s, a failure a WARN (503 until the panel server of the Office master runs)
 
+Since HAS-552 (epic HAS-548) the state of the driveway gate: a gate of the room `garage` with `openingSensors` is a garage gate, the driveway gate is the lowest id of the enabled gates of another room, with or without sensors (a gate of the garage without one is neither); 147 names the BLU sensor 164 `Driveway gate` (on the BTHome gateway 163 `Gate relay` = GARDEN GATE, `bthomesensor:201`, linked 2026-12-01 after the deploy), read by the same path as the garage gates; `GET /home/gate` adds `gate.state` (open / closed / unknown), `since` and `sensors` - all left out for a gate without a sensor; the availability monitor tells it not known after 5 min (item `driveway:<id>`). A real opening through the API: the sensor said open about 1 s after the pulse. Its changes are not written yet (HAS-553) and nothing is told to the household (HAS-554).
+
 ## Releases
 
+- **0.14.0** (2026-12-01, HAS-552: the state of the driveway gate from its opening sensor - the garage gates told apart by the room `garage`, `GET /home/gate` with `state`, `since`, `sensors`, the monitor alert of the driveway sensor; smart-home-sdk 1.29.0)
 - **0.13.0** (2026-11-26, HAS-513: the household profiles read with the permission `amplifier_unlock` (SDK 1.26.0, epic HAS-508); Spring Boot 4.2.0, cholewa-commons 2.0.0, `spring-boot-starter-rabbitmq`, `NotificationRabbitConfig` takes the broker from `RabbitConnectionDetails`)
 - 0.12.0 (2026-11-23, HAS-485: every ring wakes the entrance panel through amx-service; checked on a real ring - the call 70 ms after the bridge message
 - 0.11.0, 2026-11-22, HAS-483: the gate opened for the entrance panel - `POST /open?source=panel` without a member, told as `gate opened` from the panel, `gate_command` takes `PANEL` (V8); proven on the real gate with the owner 2026-11-22; Boot 4.1.3, smart-home-sdk 1.25.0
