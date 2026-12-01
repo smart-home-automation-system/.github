@@ -16,14 +16,27 @@ Drives the furnace and both pumps as relays of one Shelly Pro 4; alerts when tha
 
 Since HAS-558 (epic HAS-556) it reads the **power guard** of the Pro 4 in every pass - FURNACE GUARD, a Shelly Plus 1PM
 in series before it (`shelly.actor.plus.guard.*`, HTTP RPC by address: no MQTT and no registry entry, on purpose) -
-as the last step of the pass, after the furnace, with its own `onErrorResume`. **Read only**: deciding when to cut the
-power of a hung Pro 4 is HAS-559 (a dry run), the cut and the check of the return HAS-560, the dashboard HAS-561. The
+as the last step of the pass, after the furnace, with its own `onErrorResume`. **Read only**: the cut and the check of
+the return are HAS-560, the dashboard HAS-561. The
 guard has a monitor of its own (`PowerGuardAvailabilityMonitor`, the rules of the Pro 4 monitor: an alert after 5 min,
 a reminder every hour, an info on the return - "The Shelly of the furnace cannot be restarted automatically"), and
 `GET /home/boiler/status` shows `powerGuard` (`output`, `lastMessage`), left out until the guard answered once.
 
+Since HAS-559 it **decides when the power of a hung Pro 4 would be cut** - a dry run (`boiler.power-guard.enabled:
+false`, `true` refused at the start until HAS-560): a cut is due after 3 passes in a row in which the Pro 4 said nothing
+at all to every call (no connection, no answer in time - an error status is a Pro 4 that is alive), with the guard
+answering with its relay on in the same pass and the pod up for 5 min; attempts 10 min and 30 min apart, at most 3 per
+outage and 6 per 24 h, an outage ending with a pass that proves the Pro 4. A due cut is a WARN line and a warn
+notification "would cut the power now (attempt n)"; a held one an INFO line with its reason; the hourly reminder of the
+Pro 4 says when the cuts are used up. State in memory. **The Deployment runs one replica with `Recreate`** since
+1.6.0: during the rolling update of 1.5.0 two pods drove the same relays for a few seconds.
+
 ## Releases
 
+- **1.6.0** (2026-12-01, HAS-559: the decision when the power of the Pro 4 would be cut, in a dry run - `CallFailure`
+  tells a silent call from an answered one, `PowerCutRule` / `PowerCutService` after the reports of the monitors, the
+  reminder of the Pro 4 says when the cuts are used up; the Deployment moved to `Recreate`. Deployed and verified the
+  same day: digest sha256:9f8f162f matches Docker Hub, a clean start, strategy `Recreate`)
 - **1.5.0** (2026-12-01, HAS-558: the power guard read in every pass and its own availability monitor; Spring Boot
   4.2.0, cholewa-commons 2.0.0 with the RabbitMQ move, smart-home-sdk 1.28.0, shelly-client 2.7.0. Deployed and verified
   the same day: the first pass of the pod read the guard - `output: true`, 43.8 W)
