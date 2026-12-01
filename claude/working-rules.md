@@ -107,6 +107,10 @@ moves into that repository's `CLAUDE.md` with its next task and is then removed 
   owner to approve each change itself. Its report is checked at the source (the device, the broker, the service that
   reads it) before the owner is told, and it is never the owner's consent for Claude's own writes - a registry entry, a
   room rule, a commit.
+- **A DataGrip MCP query that comes back rejected was not rejected by the owner** (owner, 2026-12-01): DataGrip refuses
+  some queries by itself, without showing him a dialog. The owner rejects only in the chat, explicitly. So never write
+  that he rejected it and never leave the check undone: give him the SQL - one statement, the data source and the database
+  named - for him to run by hand, and continue with the result he sends back.
 - Web research: the built-in search and fetch first; Firecrawl (paid) only when they fail.
 - A standing rule the owner gives is written into git - this file, or the `CLAUDE.md` of the repository it concerns - not
   only into Claude's local memory.
