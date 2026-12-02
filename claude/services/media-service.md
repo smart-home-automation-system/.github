@@ -10,6 +10,8 @@ reads first. Its own `CLAUDE.md` and README go deeper. Local port 6018.
 - Called by: `api-gateway-service` (`/media`, `/media/**`, every method - gateway 0.14.0, HAS-516) and through it the
   dashboard - its media page `/media` since web-application 0.63.0 (HAS-517), since 0.63.1 for the administrator and a
   member with `amplifier_unlock`.
+- Calls the LG webOS television of the bedroom over SSAP (`wss://<address>:3001/`,
+  `deployment-tools/scripts/media/lg-tv.md`) - from 0.4.0.
 - Broker: none. Database: none.
 - **Before a change that touches what crosses these lines, read their files too**: `database-service.md`,
   `api-gateway-service.md`, `web-application.md` - and the contracts in `../organization.md`.
@@ -31,13 +33,26 @@ permission is judged (owner, 2026-11-27: the dashboard decides who is offered th
 `NOT_PERMITTED`); 502 `AMPLIFIER_REFUSED`, 503 `AMPLIFIER_UNAVAILABLE`, 504 `AMPLIFIER_TIMEOUT`. The address of the
 amplifier is `amplifier-address` of the manifest, required. Not routed before HAS-516.
 
-Since HAS-514 a scaffold: Spring Boot 4.2.0, `cholewa-commons` 2.0.0 (the error contract), `smart-home-sdk` 1.27.0 (since 0.3.1);
+Since HAS-533 (0.4.0, epic HAS-531) the client of the LG television of the bedroom, at the treadmill: `TelevisionReader`
+(one reading - `ON` with the input, `OFF`, `FAILED`; the Samsung of HAS-542 implements it next) and `TelevisionClient`,
+one short SSAP session per reading - TLS pinned by the SHA-256 of the self-signed certificate, `register` with the client
+key (secret `media`, key `television-client-key`), `getPowerState`, while on `getForegroundAppInfo`
+(`com.webos.app.hdmi2` is `HDMI_2`). No connection or no answer in time is `OFF` (the television answers nothing in
+standby); a television reached that could not be read is `FAILED` (WARN). The upgrade goes without an `Origin` header -
+the LG closes the socket on an http(s) Origin, which Netty adds by itself (found by the first real reading). The
+televisions are a list, `media.televisions[]`, not the registry; nothing calls the reading yet - the state tracking and
+the commands come next. Real readings from a local run on 2026-12-02: `ON` / `HDMI_2` in 618 ms as the screen showed,
+`OFF` in standby.
+
+Since HAS-514 a scaffold: Spring Boot 4.2.0, `cholewa-commons` 2.0.0 (the error contract), `smart-home-sdk` 1.29.0 (since 0.4.0);
 stateless - no database, no broker, so the Deployment rolls (`RollingUpdate`). Base path `/home/media`, scraped by
 Prometheus under `app="media-service"`.
 
 ## Releases
 
-- **0.3.1** (2026-11-30, HAS-515: the redirect to the start page `/1000/` is a success of the unlock too; SDK 1.27.0)
+- **0.4.0** (2026-12-02, HAS-533: the client of the LG television over SSAP; `media.televisions[]` with the
+  required `television-bedroom-address`, `television-bedroom-fingerprint`, `television-client-key`; SDK 1.29.0)
+- 0.3.1 (2026-11-30, HAS-515: the redirect to the start page `/1000/` is a success of the unlock too; SDK 1.27.0)
 - 0.3.0 (2026-11-27, HAS-517: the member is checked to exist, never for a role or a permission - `NOT_PERMITTED`
   gone)
 - 0.2.0 (2026-11-27, HAS-515: the unlock of the amplifier)
