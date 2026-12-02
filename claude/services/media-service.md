@@ -11,7 +11,8 @@ reads first. Its own `CLAUDE.md` and README go deeper. Local port 6018.
   dashboard - its media page `/media` since web-application 0.63.0 (HAS-517), since 0.63.1 for the administrator and a
   member with `amplifier_unlock`.
 - Calls the LG webOS television of the bedroom over SSAP (`wss://<address>:3001/`,
-  `deployment-tools/scripts/media/lg-tv.md`) - from 0.4.0.
+  `deployment-tools/scripts/media/lg-tv.md`) - from 0.4.0; the Samsung television of sanctum over HTTP
+  (`GET http://<address>:8001/api/v2/`, `deployment-tools/scripts/media/samsung-monitor.md`) - from 0.5.0.
 - Broker: none. Database: none.
 - **Before a change that touches what crosses these lines, read their files too**: `database-service.md`,
   `api-gateway-service.md`, `web-application.md` - and the contracts in `../organization.md`.
@@ -44,13 +45,23 @@ televisions are a list, `media.televisions[]`, not the registry; nothing calls t
 the commands come next. Real readings from a local run on 2026-12-02: `ON` / `HDMI_2` in 618 ms as the screen showed,
 `OFF` in standby.
 
+Since HAS-542 (0.5.0) the reader of the Samsung television of sanctum (read only): `SamsungTelevisionReader`, one `GET
+/api/v2/` per reading, no pairing and no command; `device.PowerState` `on` is `ON` (no input), `standby` is `OFF`. The
+Samsung answers in standby too (HAS-532), so no connection or no answer in time is `FAILED` at INFO - **unlike the LG,
+never `OFF`**; an answer that is not the model or a socket closed after connecting is `FAILED` with a WARN. Configured as
+`media.televisions[1]` (samsung, sanctum) with the required `television-sanctum-address`; no secret. Real readings from a
+local run on 2026-12-02: `OFF` in standby, `ON` with the picture shown (about 0.3 s each). HAS-534 tracks both televisions
+and changes nothing on a failed reading.
+
 Since HAS-514 a scaffold: Spring Boot 4.2.0, `cholewa-commons` 2.0.0 (the error contract), `smart-home-sdk` 1.29.0 (since 0.4.0);
 stateless - no database, no broker, so the Deployment rolls (`RollingUpdate`). Base path `/home/media`, scraped by
 Prometheus under `app="media-service"`.
 
 ## Releases
 
-- **0.4.0** (2026-12-02, HAS-533: the client of the LG television over SSAP; `media.televisions[]` with the
+- **0.5.0** (2026-12-02, HAS-542: the reader of the Samsung television over its REST API; `media.televisions[1]` with the
+  required `television-sanctum-address`; the release event was lost by GitHub, the image built by `workflow_dispatch`)
+- 0.4.0 (2026-12-02, HAS-533: the client of the LG television over SSAP; `media.televisions[]` with the
   required `television-bedroom-address`, `television-bedroom-fingerprint`, `television-client-key`; SDK 1.29.0)
 - 0.3.1 (2026-11-30, HAS-515: the redirect to the start page `/1000/` is a success of the unlock too; SDK 1.27.0)
 - 0.3.0 (2026-11-27, HAS-517: the member is checked to exist, never for a role or a permission - `NOT_PERMITTED`
