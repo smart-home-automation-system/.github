@@ -88,13 +88,32 @@ reading answered; since, todaySeconds), `/treadmill/sessions?from=&to=` and `/tr
 house, both included, at most 92 days - 400 `INVALID_PERIOD`); a session belongs to the day it started on. Verified on
 2026-12-03 after the deploy: Flyway applied V2, the plug read off through the gateway, `INVALID_PERIOD` answered.
 
+Since HAS-538 (0.9.0) the television rule of the treadmill: `TreadmillRule`, a pass every 15 s (inside
+`ScheduledPass.bounded`, 12 s; the LG timeout must be below it, refused at the start) on the latest reading of
+`TreadmillPlug` - no read of its own, at most one command a pass. The plug switched on (relay off, then on; a first reading
+after a start of the pod is none) wakes the LG of `media.treadmill.television` through amx-service, the next passes send
+`media.treadmill.input` (`HDMI_2`) for at most 2 minutes (then a WARN); off once the belt has not worked for
+`media.treadmill.off-after` (10 min) without a break, counted from the switch-on too - switching the plug off is no trigger
+of its own. A television already on when the treadmill starts is switched and switched off like a woken one; one switched
+on by hand without the treadmill is never touched; the Samsung is never part of it (owner, 2026-11-28 and 2026-12-03).
+Judged by the time of the readings, so a failed reading holds the rule. A wake and an off are stored before they are sent
+(never repeated after a cut pass); the input after its outcome. `treadmill_rule` (Flyway V3, one row: `automation` on by
+default, `last_output`, `phase`, `started_at`, `last_working_at`); `GET /home/media/treadmill` answers `rule`
+(`automation`, `phase` - idle, waking, switching input, following, input failed - `since`, `offAt`), `PUT
+/home/media/treadmill/automation` `{"enabled": bool}` (400 `INVALID_AUTOMATION` without it) - switched off, a rule in
+progress ends and the television is left as it is. Resuming the belt after the 10 minutes with the plug still on does not
+wake the television again - only a switch-on of the plug starts the rule. Verified on 2026-12-04 after the deploy: Flyway
+applied V3, `rule` read as automation on, phase idle.
+
 Since HAS-514 a scaffold: Spring Boot 4.2.0, `cholewa-commons` 2.0.0 (the error contract), `smart-home-sdk` 1.29.0 (since 0.4.0);
 no broker; stateless until 0.5.0 (`RollingUpdate`), `Recreate` since 0.6.0 with its database. Base path `/home/media`, scraped by
 Prometheus under `app="media-service"`.
 
 ## Releases
 
-- **0.8.0** (2026-12-03, HAS-540: the treadmill - its plug read every 10 s, its sessions (Flyway V2), three routed reads;
+- **0.9.0** (2026-12-04, HAS-538: the television rule of the treadmill - the LG on with the plug, `HDMI_2`, off 10 min
+  after the belt stopped (Flyway V3), its switch `PUT /treadmill/automation`; no new variable, no new secret)
+- 0.8.0 (2026-12-03, HAS-540: the treadmill - its plug read every 10 s, its sessions (Flyway V2), three routed reads;
   required `treadmill-address`, shelly-client 2.7.0; no new secret)
 - 0.7.0 (2026-12-03, HAS-537: the commands of the LG - on through the wake of amx-service 2.9.0, off and the input
   over SSAP; no new secret)
