@@ -13,10 +13,12 @@ reads first. Its own `CLAUDE.md` and README go deeper. Local port 6018.
 - Calls the LG webOS television of the bedroom over SSAP (`wss://<address>:3001/`,
   `deployment-tools/scripts/media/lg-tv.md`) - from 0.4.0; the Samsung television of sanctum over HTTP
   (`GET http://<address>:8001/api/v2/`, `deployment-tools/scripts/media/samsung-monitor.md`) - from 0.5.0.
+- Calls `amx-service` (`POST /home/amx/television/wake`, k8s DNS, `internal.service.amx`) for the wake of the LG - from
+  0.7.0, needs amx-service >= 2.9.0 and `Gateway_SpringBoot_REST_nl3_1_0` on the Television master.
 - Broker: none. Database: `home-automation-media` (since 0.6.0, HAS-534), pool 2, Flyway (`flyway-url-media` of the
   secret `database`).
 - **Before a change that touches what crosses these lines, read their files too**: `database-service.md`,
-  `api-gateway-service.md`, `web-application.md` - and the contracts in `../organization.md`.
+  `api-gateway-service.md`, `amx-service.md`, `web-application.md` - and the contracts in `../organization.md`.
 
 ## What it does
 
@@ -63,13 +65,25 @@ session (09:44 - 10:21) started and ended as the owner switched them. What the u
 open session of a Samsung without power, one LG timeout splitting a session, the change of the clocks - is in the
 `CLAUDE.md` of the repository.
 
+Since HAS-537 (0.7.0) the commands of the LG: `POST /home/media/televisions/{id}/power?state=on|off&source=dashboard&member=`
+and `.../input?input=` (the name the LG gives, `HDMI_2` the treadmill), 202. The television first (404
+`UNKNOWN_TELEVISION`, any but an `lg` 409 `TELEVISION_COMMAND_NOT_SUPPORTED` - the Samsung takes its power-off in
+HAS-578), then the member as for the unlock, then the command, sent once. On is a wake through amx-service (502
+`WAKE_FAILED`), confirmed by the readings of the tracker (`WakeWatch`: an INFO with the seconds, a WARN when still off
+2 min after); off and the input over SSAP - 503 `TELEVISION_UNAVAILABLE` when nothing was sent (off on an LG in standby),
+502 `TELEVISION_REFUSED`, 504 `TELEVISION_TIMEOUT` once written and unanswered. Verified on 2026-12-03 through the
+gateway: on after 3 h 48 min of standby (on 7 s after the wake), `HDMI_2`, off - each 202 within 0.3 s; the LG answers
+`turnOff` before it closes the socket; off again 503 after 5 s; the Samsung 409.
+
 Since HAS-514 a scaffold: Spring Boot 4.2.0, `cholewa-commons` 2.0.0 (the error contract), `smart-home-sdk` 1.29.0 (since 0.4.0);
 no broker; stateless until 0.5.0 (`RollingUpdate`), `Recreate` since 0.6.0 with its database. Base path `/home/media`, scraped by
 Prometheus under `app="media-service"`.
 
 ## Releases
 
-- **0.6.0** (2026-12-03, HAS-534: the database `home-automation-media` - Flyway V1, pool 2, required `database-password` -
+- **0.7.0** (2026-12-03, HAS-537: the commands of the LG - on through the wake of amx-service 2.9.0, off and the input
+  over SSAP; no new secret)
+- 0.6.0 (2026-12-03, HAS-534: the database `home-automation-media` - Flyway V1, pool 2, required `database-password` -
   and the state tracking of both televisions; the Deployment goes to `Recreate`)
 - 0.5.0 (2026-12-02, HAS-542: the reader of the Samsung television over its REST API; `media.televisions[1]` with the
   required `television-sanctum-address`; the release event was lost by GitHub, the image built by `workflow_dispatch`)

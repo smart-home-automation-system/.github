@@ -27,7 +27,7 @@ code. After a release: the history goes into that file, the row here changes onl
 | Service | Calls over HTTP | Called by (besides the gateway and the dashboard) |
 |---|---|---|
 | `api-gateway-service` | ai, aircon, amx, appliance, blinds, boiler, database, energy, gate, heating, light, media, presence, safety, water, weather | - |
-| `amx-service` | database, weather, gate | blinds, light, gate |
+| `amx-service` | database, weather, gate | blinds, light, gate, media |
 | `heating-service` | database, weather | boiler, aircon |
 | `notification-service` | database, presence | - |
 | `ai-service` | - | - |
@@ -43,14 +43,14 @@ code. After a release: the history goes into that file, the row here changes onl
 | `aircon-service` | database, heating, presence, energy | safety |
 | `gate-service` | database, weather, presence, amx | amx |
 | `safety-service` | database, light, blinds, aircon | - |
-| `media-service` | database | - |
+| `media-service` | database, amx | - |
 
 ### Spring Boot microservices (all reactive — WebFlux)
 
 | Repository | Local port | Purpose | Release |
 |---|---|---|---|
 | `api-gateway-service` | 6200 | Spring Cloud Gateway - the **only** entry point into the cluster from outside; static routes to the services over k8s DNS (see External traffic). A new routed path of a service is a gateway release. | **0.14.0** (2026-11-27, HAS-516) |
-| `amx-service` | 6001 | The bridge to the AMX control system: one permanent TCP socket to the frame server of the Television master (every Eaton frame of both gateways in, Eaton commands out) and a second one to the panel server of the Office master (the door panels of the entrance and the hall: doorbell, outside temperature, gate button). Publishes the room temperatures and the Eaton `DeviceEvent`; its HTTP side is only writes (`/home/amx/**`). The line protocols are pinned in `amx/CLAUDE.md`. | **2.8.0** (2026-11-23, HAS-487) |
+| `amx-service` | 6001 | The bridge to the AMX control system: one permanent TCP socket to the frame server of the Television master (every Eaton frame of both gateways in, Eaton commands out) and a second one to the panel server of the Office master (the door panels of the entrance and the hall: doorbell, outside temperature, gate button). Wakes the LG television at the treadmill for media-service (`POST /home/amx/television/wake`, a burst of magic packets from the Television master, HAS-537). Publishes the room temperatures and the Eaton `DeviceEvent`; its HTTP side is only writes (`/home/amx/**`). The line protocols are pinned in `amx/CLAUDE.md`. | **2.9.0** (2026-12-03, HAS-537) |
 | `heating-service` | 6002 | Heating control: rooms, heaters and their schedules (read and written through the API), the house switch, the temperature sensors (Eaton, Shelly, BLU), open windows holding a room (`window` in `GET /rooms`), a room opening left open in the cold told to the household (first the door of sanctum, HAS-547), the stored temperature history. `GET /home/heating/rooms` is read by aircon-service and the dashboard; `GET /status/active` by boiler-service. | **1.24.0** (2026-12-01, HAS-547) |
 | `notification-service` | 6003 | Consumes the `alert`, `info` and `household` queues and delivers them: the technical Discord channel, and for the household Polish wording (`HouseholdMessages`) over Discord, Web Push and SMS (SMSAPI); the household requests texted at 08:00 with evening reminders. Deliberately not routed. A new `HouseholdEvent` must be readable here before its publisher sends it. | **0.18.0** (2026-12-01, HAS-551) |
 | `ai-service` | 6004 | AI integration (Spring AI 2.0 `ChatClient`, OpenAI). | **0.2.1** |
@@ -67,7 +67,7 @@ code. After a release: the history goes into that file, the row here changes onl
 | `aircon-service` | 6015 | The air conditioners: five Gree indoor units over their local protocol (no cloud) - state, commands with the 22 C cooling minimum, a rule per unit, open windows (from heating-service), the empty house and a lost grid, the units kept off during the load shedding of energy-service, the power draw of their plugs, the filter hours. Takes the command source `safety`. `Recreate`, never scaled. | **0.13.0** (2026-11-30, HAS-526) |
 | `gate-service` | 6016 | The driveway gate with its state from its opening sensor (HAS-552), its history and its opening confirmed by the sensor (HAS-553), the household told when it stands open (HAS-554), and the intercom (the events of the Hikvision door station from the SDK bridge of `deployment-tools`), the two garage gates (told apart by the room `garage`) with their state, alarms and pulse, the events timeline, the household told of a ring and an opening; every ring wakes the door panels (entrance and hall) through amx-service. `POST /home/gate/open` is called by the dashboard and by amx-service (`source=panel`). `Recreate`, never scaled. | **0.16.1** (2026-12-02, HAS-554) |
 | `safety-service` | 6017 | The fire detectors (X-Sense, from the MQTT of the SBS50 base station): state, the fire alarm told to the whole household, the technical monitor, mute and self test, and the reactions to an alarm (lights on, blinds up, air conditioners off - each `source=safety`, behind switches that are off by default). `Recreate`, never scaled. | **0.5.0** (2026-11-22, HAS-468) |
-| `media-service` | 6018 | The audio and video equipment of the house - first the unlock of the amplifier that hangs after every loss of the grid (epic HAS-508; the route HAS-516, the button HAS-517). `POST /home/media/amplifier/unlock?source=dashboard&member=` sends the amplifier one file of its firmware form, once, one at a time, for a named member of the household (the profiles of database-service; since 0.3.0 no role or permission is judged - the dashboard decides who sees the button); 202, the six codes worded by the dashboard. Its own database `home-automation-media` since 0.6.0 (pool 2), no broker, `Recreate`, never scaled. Its state cannot be read: never a status or a detection. The televisions (epic HAS-531): the client of the LG of the bedroom over SSAP (HAS-533, one reading - on with its input, off, failed) and the reader of the Samsung of sanctum over its REST API (HAS-542 - on, standby is off, no answer is failed, never off); both read every 30 s, their state and on / off sessions stored (HAS-534); a list `media.televisions[]`, not the registry. | **0.6.0** (2026-12-03, HAS-534) |
+| `media-service` | 6018 | The audio and video equipment of the house - first the unlock of the amplifier that hangs after every loss of the grid (epic HAS-508; the route HAS-516, the button HAS-517). `POST /home/media/amplifier/unlock?source=dashboard&member=` sends the amplifier one file of its firmware form, once, one at a time, for a named member of the household (the profiles of database-service; since 0.3.0 no role or permission is judged - the dashboard decides who sees the button); 202, the six codes worded by the dashboard. Its own database `home-automation-media` since 0.6.0 (pool 2), no broker, `Recreate`, never scaled. Its state cannot be read: never a status or a detection. The televisions (epic HAS-531): the client of the LG of the bedroom over SSAP (HAS-533, one reading - on with its input, off, failed) and the reader of the Samsung of sanctum over its REST API (HAS-542 - on, standby is off, no answer is failed, never off); both read every 30 s, their state and on / off sessions stored (HAS-534); a list `media.televisions[]`, not the registry. The commands of the LG (HAS-537): `POST /home/media/televisions/{id}/power?state=` on or off and `.../input?input=` (`source=dashboard&member=`), on through the wake of amx-service, off and the input over SSAP, sent once; the Samsung answers 409 (its power-off HAS-578). | **0.7.0** (2026-12-03, HAS-537) |
 
 Do not confuse `api-gateway-service` (HTTP edge) with `amx-service` (AMX hardware bridge).
 
@@ -80,9 +80,9 @@ Do not confuse `api-gateway-service` (HTTP edge) with `amx-service` (AMX hardwar
 | `smart-home-sdk` | Shared domain / API models (household, device registry, calendar, device events, household notifications). | aircon, amx, appliance, blinds, boiler, database, energy, gate, heating, light, media, notification, presence, safety, shelly-cloud, water, weather | **1.29.0** (HAS-550) |
 | `shelly-client` | Models of what a Shelly answers and publishes, reactive HTTP clients (Gen2+ RPC, Gen1) and the MQTT decoder. | aircon, appliance, blinds, energy, gate, heating, light, water, weather, boiler (2.7.0 - its clients switched off in boiler); shelly-cloud (still on 1.0.0) | **2.7.0** (HAS-389) |
 
-Versions in the services (2026-11-07): `cholewa-commons` 2.0.0 on aircon, api-gateway, appliance, database, energy, gate, heating, light, media, notification, presence and boiler; 1.14.0 on amx, blinds, safety and weather; 1.13.0 on water;
+Versions in the services (2026-11-07): `cholewa-commons` 2.0.0 on aircon, api-gateway, appliance, database, energy, gate, heating, light, media, notification, presence, boiler and amx; 1.14.0 on blinds, safety and weather; 1.13.0 on water;
 1.7.0 on ai and shelly-cloud.
-`smart-home-sdk` 1.29.0 on gate and media; 1.28.0 on heating, notification and boiler; 1.27.0 on aircon and energy; 1.26.0 on appliance, database, light and presence; 1.25.0 on amx; 1.24.0 on blinds and safety; 1.21.0 on weather; 1.18.0 on water; 1.3.0 on
+`smart-home-sdk` 1.29.0 on gate, media and amx; 1.28.0 on heating, notification and boiler; 1.27.0 on aircon and energy; 1.26.0 on appliance, database, light and presence; 1.24.0 on blinds and safety; 1.21.0 on weather; 1.18.0 on water; 1.3.0 on
 shelly-cloud. Every service takes the latest with its next task (see Toolchain).
 
 `cholewa-commons` and `cholewa-security` are intentionally hosted on the personal
@@ -462,7 +462,7 @@ monitoring through the household notifications.
 
 - **Target: Java 21, Spring Boot 4.1.x** (`spring-boot-starter-parent`), Maven, groupId
   `cloud.cholewa`. The migration from Java 17 / Boot 4.0.1 is **finished** for every repository
-  (2026-08-13); its chronicle is in `history.md`. Every service is on Boot **4.1.1**, water and weather on **4.1.2**, amx, blinds and safety on **4.1.3**, aircon, api-gateway (with Spring Cloud 2026.0.0), appliance, database, energy, gate, heating, light, media, notification, presence and boiler on **4.2.0**.
+  (2026-08-13); its chronicle is in `history.md`. Every service is on Boot **4.1.1**, water and weather on **4.1.2**, blinds and safety on **4.1.3**, aircon, amx, api-gateway (with Spring Cloud 2026.0.0), appliance, database, energy, gate, heating, light, media, notification, presence and boiler on **4.2.0**.
 - **Spring Boot and the own libraries follow one rule**: when a newer release exists, the
   repository being worked on moves to it in that task (a no-op bump included); the others follow
   with their next task. A mixed fleet after a release is the expected state, not drift to
