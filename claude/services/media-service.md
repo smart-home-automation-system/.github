@@ -13,7 +13,8 @@ reads first. Its own `CLAUDE.md` and README go deeper. Local port 6018.
 - Calls the LG webOS television of the bedroom over SSAP (`wss://<address>:3001/`,
   `deployment-tools/scripts/media/lg-tv.md`) - from 0.4.0; the Samsung television of sanctum over HTTP
   (`GET http://<address>:8001/api/v2/`, `deployment-tools/scripts/media/samsung-monitor.md`) - from 0.5.0.
-- Broker: none. Database: none.
+- Broker: none. Database: `home-automation-media` (since 0.6.0, HAS-534), pool 2, Flyway (`flyway-url-media` of the
+  secret `database`).
 - **Before a change that touches what crosses these lines, read their files too**: `database-service.md`,
   `api-gateway-service.md`, `web-application.md` - and the contracts in `../organization.md`.
 
@@ -50,16 +51,27 @@ Since HAS-542 (0.5.0) the reader of the Samsung television of sanctum (read only
 Samsung answers in standby too (HAS-532), so no connection or no answer in time is `FAILED` at INFO - **unlike the LG,
 never `OFF`**; an answer that is not the model or a socket closed after connecting is `FAILED` with a WARN. Configured as
 `media.televisions[1]` (samsung, sanctum) with the required `television-sanctum-address`; no secret. Real readings from a
-local run on 2026-12-02: `OFF` in standby, `ON` with the picture shown (about 0.3 s each). HAS-534 tracks both televisions
-and changes nothing on a failed reading.
+local run on 2026-12-02: `OFF` in standby, `ON` with the picture shown (about 0.3 s each).
+
+Since HAS-534 (0.6.0) the state tracking: `TelevisionTracker` reads both televisions every 30 s (inside
+`ScheduledPass.bounded`, 25 s; a television timeout must be below it), all at once; `television_state` (one row a
+television, `changed_at` moved only on a change) and `television_session` (`started_at`, `last_seen_at`, `ended_at`, one
+open session a television). On starts or continues a session, off ends it, a gap above 5 minutes ends it at its last
+sight; a `FAILED` reading changes nothing. The database is the state, so the Deployment is `Recreate`. Verified on
+2026-12-03 after the deploy: Flyway applied V1 to the empty database, the LG session (09:45 - 09:59) and the Samsung
+session (09:44 - 10:21) started and ended as the owner switched them. What the usage reads (HAS-535) must know - a stale
+open session of a Samsung without power, one LG timeout splitting a session, the change of the clocks - is in the
+`CLAUDE.md` of the repository.
 
 Since HAS-514 a scaffold: Spring Boot 4.2.0, `cholewa-commons` 2.0.0 (the error contract), `smart-home-sdk` 1.29.0 (since 0.4.0);
-stateless - no database, no broker, so the Deployment rolls (`RollingUpdate`). Base path `/home/media`, scraped by
+no broker; stateless until 0.5.0 (`RollingUpdate`), `Recreate` since 0.6.0 with its database. Base path `/home/media`, scraped by
 Prometheus under `app="media-service"`.
 
 ## Releases
 
-- **0.5.0** (2026-12-02, HAS-542: the reader of the Samsung television over its REST API; `media.televisions[1]` with the
+- **0.6.0** (2026-12-03, HAS-534: the database `home-automation-media` - Flyway V1, pool 2, required `database-password` -
+  and the state tracking of both televisions; the Deployment goes to `Recreate`)
+- 0.5.0 (2026-12-02, HAS-542: the reader of the Samsung television over its REST API; `media.televisions[1]` with the
   required `television-sanctum-address`; the release event was lost by GitHub, the image built by `workflow_dispatch`)
 - 0.4.0 (2026-12-02, HAS-533: the client of the LG television over SSAP; `media.televisions[]` with the
   required `television-bedroom-address`, `television-bedroom-fingerprint`, `television-client-key`; SDK 1.29.0)
