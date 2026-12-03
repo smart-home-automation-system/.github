@@ -15,6 +15,8 @@ reads first. Its own `CLAUDE.md` and README go deeper. Local port 6018.
   (`GET http://<address>:8001/api/v2/`, `deployment-tools/scripts/media/samsung-monitor.md`) - from 0.5.0.
 - Calls `amx-service` (`POST /home/amx/television/wake`, k8s DNS, `internal.service.amx`) for the wake of the LG - from
   0.7.0, needs amx-service >= 2.9.0 and `Gateway_SpringBoot_REST_nl3_1_0` on the Television master.
+- Reads the Shelly plug of the treadmill (TREADMILL, Plug S Gen3, `Switch.GetStatus` through `shelly-client` 2.7.0,
+  `treadmill-address` of the manifest) - from 0.8.0.
 - Broker: none. Database: `home-automation-media` (since 0.6.0, HAS-534), pool 2, Flyway (`flyway-url-media` of the
   secret `database`).
 - **Before a change that touches what crosses these lines, read their files too**: `database-service.md`,
@@ -75,13 +77,26 @@ HAS-578), then the member as for the unlock, then the command, sent once. On is 
 gateway: on after 3 h 48 min of standby (on 7 s after the wake), `HDMI_2`, off - each 202 within 0.3 s; the LG answers
 `turnOff` before it closes the socket; off again 503 after 5 s; the Samsung 409.
 
+Since HAS-540 (0.8.0) the treadmill: `TreadmillTracker` reads its plug every 10 s (inside `ScheduledPass.bounded`, 8 s;
+a whole Shelly call 2 s + 4 s below it, refused at the start); `TreadmillPlug` keeps the latest reading (answered with
+the output, the draw, the energy counter and `working`, or failed) in memory - the bean the television rule of HAS-538
+follows. The belt works at a draw of 20 W and above with the relay on; a pause or a gap in the readings up to 3 minutes
+does not split a session (the thresholds of HAS-532, owner 2026-12-03), the first reading past it ends the session at
+its last sight; the energy is the sum of the steps of `aenergy.total`. `treadmill_session` (Flyway V2, one open session);
+a failed reading changes nothing. `GET /home/media/treadmill` (powered, working, power, readAt - only while the latest
+reading answered; since, todaySeconds), `/treadmill/sessions?from=&to=` and `/treadmill/days?from=&to=` (dates of the
+house, both included, at most 92 days - 400 `INVALID_PERIOD`); a session belongs to the day it started on. Verified on
+2026-12-03 after the deploy: Flyway applied V2, the plug read off through the gateway, `INVALID_PERIOD` answered.
+
 Since HAS-514 a scaffold: Spring Boot 4.2.0, `cholewa-commons` 2.0.0 (the error contract), `smart-home-sdk` 1.29.0 (since 0.4.0);
 no broker; stateless until 0.5.0 (`RollingUpdate`), `Recreate` since 0.6.0 with its database. Base path `/home/media`, scraped by
 Prometheus under `app="media-service"`.
 
 ## Releases
 
-- **0.7.0** (2026-12-03, HAS-537: the commands of the LG - on through the wake of amx-service 2.9.0, off and the input
+- **0.8.0** (2026-12-03, HAS-540: the treadmill - its plug read every 10 s, its sessions (Flyway V2), three routed reads;
+  required `treadmill-address`, shelly-client 2.7.0; no new secret)
+- 0.7.0 (2026-12-03, HAS-537: the commands of the LG - on through the wake of amx-service 2.9.0, off and the input
   over SSAP; no new secret)
 - 0.6.0 (2026-12-03, HAS-534: the database `home-automation-media` - Flyway V1, pool 2, required `database-password` -
   and the state tracking of both televisions; the Deployment goes to `Recreate`)
