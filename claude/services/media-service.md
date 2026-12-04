@@ -16,7 +16,8 @@ reads first. Its own `CLAUDE.md` and README go deeper. Local port 6018.
 - Calls `amx-service` (`POST /home/amx/television/wake`, k8s DNS, `internal.service.amx`) for the wake of the LG - from
   0.7.0, needs amx-service >= 2.9.0 and `Gateway_SpringBoot_REST_nl3_1_0` on the Television master.
 - Reads the Shelly plug of the treadmill (TREADMILL, Plug S Gen3, `Switch.GetStatus` through `shelly-client` 2.7.0,
-  `treadmill-address` of the manifest) - from 0.8.0.
+  `treadmill-address` of the manifest) - from 0.8.0; **switches its relay off** (`Switch.Set`) from 0.11.0 - the plug is
+  also the BTHome gateway of the weather station and of the bedroom sensors, which keeps working with the relay off.
 - Broker: none. Database: `home-automation-media` (since 0.6.0, HAS-534), pool 2, Flyway (`flyway-url-media` of the
   secret `database`).
 - **Before a change that touches what crosses these lines, read their files too**: `database-service.md`,
@@ -93,7 +94,7 @@ Since HAS-538 (0.9.0) the television rule of the treadmill: `TreadmillRule`, a p
 `TreadmillPlug` - no read of its own, at most one command a pass. The plug switched on (relay off, then on; a first reading
 after a start of the pod is none) wakes the LG of `media.treadmill.television` through amx-service, the next passes send
 `media.treadmill.input` (`HDMI_2`) for at most 2 minutes (then a WARN); off once the belt has not worked for
-`media.treadmill.off-after` (10 min) without a break, counted from the switch-on too - switching the plug off is no trigger
+`media.treadmill.off-after` (5 min since 0.11.0, 10 min before) without a break, counted from the switch-on too - switching the plug off is no trigger
 of its own. A television already on when the treadmill starts is switched and switched off like a woken one; one switched
 on by hand without the treadmill is never touched; the Samsung is never part of it (owner, 2026-11-28 and 2026-12-03).
 Judged by the time of the readings, so a failed reading holds the rule. A wake and an off are stored before they are sent
@@ -101,9 +102,25 @@ Judged by the time of the readings, so a failed reading holds the rule. A wake a
 default, `last_output`, `phase`, `started_at`, `last_working_at`); `GET /home/media/treadmill` answers `rule`
 (`automation`, `phase` - idle, waking, switching input, following, input failed - `since`, `offAt`), `PUT
 /home/media/treadmill/automation` `{"enabled": bool}` (400 `INVALID_AUTOMATION` without it) - switched off, a rule in
-progress ends and the television is left as it is. Resuming the belt after the 10 minutes with the plug still on does not
+progress ends and the television is left as it is. Resuming the belt after the off with the plug still on does not
 wake the television again - only a switch-on of the plug starts the rule. Verified on 2026-12-04 after the deploy: Flyway
 applied V3, `rule` read as automation on, phase idle.
+
+Since HAS-584 (0.11.0) the plug of the treadmill goes off after its television (owner, 2026-12-04): the pass after an
+off that was carried out - about 15 s later, no second timer, also when the belt never started - sends `Switch.Set`
+off, once, never repeated. A television that was off already (503 `TELEVISION_UNAVAILABLE`) counts as switched off; one
+that refused the off or did not answer in time (502 / 504) leaves the plug on with a WARN. With the switch of the rule
+off nothing is touched; a plug whose switch-on the rule did not follow is never switched off. **Power is never taken
+from a working belt** (the owner's rule) - three checks, every doubt leaves the plug on: the latest reading shows the
+relay on, not working and a draw below `media.treadmill.standby-power` (8 W; the plug with the belt standing draws
+3.8 - 4.6 W, a belt that starts or stops 12 - 55 W); no reading of the tracker saw the belt work within `off-after`; a
+read of the rule's own right before the command (cut after 4 s) shows the same. New phase `switching plug off`
+(Flyway V4 replaces the CHECK of the phase; `offAt` left out in it); `last_output` false is stored once the plug took
+the command, so switching it on again is a switch-on like any other. Left as it is: an LG that is on but does not
+answer its registration reads as off already, and then the plug goes off too. Verified on 2026-12-05 after the deploy:
+Flyway applied V4, a clean start, the plug read off, `rule` automation on and idle. The first real session - the
+television off after 5 min, the plug after it, the Bluetooth gateway of the plug still reporting - is still to be
+watched.
 
 Since HAS-535 (0.10.0) the usage reads of the televisions, for their cards on the dashboard (HAS-536):
 `GET /home/media/televisions` - every television of the list in its order: `id`, `vendor` (`lg` / `samsung`), `room`,
@@ -125,7 +142,10 @@ Prometheus under `app="media-service"`.
 
 ## Releases
 
-- **0.10.0** (2026-12-04, HAS-535: the usage reads of the televisions - `GET /televisions`, `/televisions/{id}/sessions`,
+- **0.11.0** (2026-12-05, HAS-584: the television off after 5 min instead of 10 and the plug of the treadmill switched
+  off after it, only while the belt certainly stands - `media.treadmill.standby-power`, the phase `switching plug off`,
+  Flyway V4; no endpoint change, no new variable, no new secret)
+- 0.10.0 (2026-12-04, HAS-535: the usage reads of the televisions - `GET /televisions`, `/televisions/{id}/sessions`,
   `/televisions/{id}/days`; `INVALID_PERIOD` moved to `UsageError`, the code unchanged; no migration, no new variable,
   no new secret)
 - 0.9.0 (2026-12-04, HAS-538: the television rule of the treadmill - the LG on with the plug, `HDMI_2`, off 10 min
