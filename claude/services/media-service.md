@@ -105,13 +105,30 @@ progress ends and the television is left as it is. Resuming the belt after the 1
 wake the television again - only a switch-on of the plug starts the rule. Verified on 2026-12-04 after the deploy: Flyway
 applied V3, `rule` read as automation on, phase idle.
 
+Since HAS-535 (0.10.0) the usage reads of the televisions, for their cards on the dashboard (HAS-536):
+`GET /home/media/televisions` - every television of the list in its order: `id`, `vendor` (`lg` / `samsung`), `room`,
+`state` (`on` / `off`), `since`, `checkedAt`, `input`, `todaySeconds`; `state`, `since` and `input` left out before the
+first reading and while the latest one is older than 5 minutes (never off); `since` while on is the start of the open
+session (a gap starts a new one without a change of the state); `input` only while on, the LG only, from the latest
+reading kept in memory. `GET /home/media/televisions/{id}/sessions?from=&to=` (the sessions with time in the period,
+`endedAt` left out while one lasts, `seconds` the whole session) and `/days?from=&to=` (`date`, `sessions`, `seconds`, every
+day; **a session split at midnight**, unlike the treadmill); 404 `UNKNOWN_TELEVISION` first, 400 `INVALID_PERIOD` (now in
+`UsageError`, shared with the treadmill - the code unchanged). The time is computed in SQL: an open session up to its
+last sight, lengths taken in the zone of the house (the hour skipped in spring not counted, an autumn session out of
+order counted 0). Verified on 2026-12-04 after the deploy through the gateway: both televisions read off, the sessions
+of the LG on 2026-12-03 / 04 and of the Samsung on 2026-12-03 as the tracker stored them, the days summed (LG today
+1614 s = its two sessions), 404 and 400 answered.
+
 Since HAS-514 a scaffold: Spring Boot 4.2.0, `cholewa-commons` 2.0.0 (the error contract), `smart-home-sdk` 1.29.0 (since 0.4.0);
 no broker; stateless until 0.5.0 (`RollingUpdate`), `Recreate` since 0.6.0 with its database. Base path `/home/media`, scraped by
 Prometheus under `app="media-service"`.
 
 ## Releases
 
-- **0.9.0** (2026-12-04, HAS-538: the television rule of the treadmill - the LG on with the plug, `HDMI_2`, off 10 min
+- **0.10.0** (2026-12-04, HAS-535: the usage reads of the televisions - `GET /televisions`, `/televisions/{id}/sessions`,
+  `/televisions/{id}/days`; `INVALID_PERIOD` moved to `UsageError`, the code unchanged; no migration, no new variable,
+  no new secret)
+- 0.9.0 (2026-12-04, HAS-538: the television rule of the treadmill - the LG on with the plug, `HDMI_2`, off 10 min
   after the belt stopped (Flyway V3), its switch `PUT /treadmill/automation`; no new variable, no new secret)
 - 0.8.0 (2026-12-03, HAS-540: the treadmill - its plug read every 10 s, its sessions (Flyway V2), three routed reads;
   required `treadmill-address`, shelly-client 2.7.0; no new secret)
