@@ -205,7 +205,7 @@ every consumer:
   account (`magikabdul/amx-tenczynek`); the workspace directory is named `amx`. The masters
   and their addresses are in `src/systemCholewaTenczynek.apw`.
 - `web-application` — the dashboard: Angular 22 + Angular Material, desktop-first, installed as a PWA on the household's
-  iPhones. Current release **0.67.0** (2026-12-02, HAS-555). Frontend tasks carry the label `frontend`. Its release history,
+  iPhones. Current release **0.68.0** (2026-12-04, HAS-536). Frontend tasks carry the label `frontend`. Its release history,
   the views, **every place it writes to the house** and **the minimum version of each service a view needs** are in
   `claude/services/web-application.md` - read it before changing an endpoint the dashboard uses. What every backend
   task has to know:
