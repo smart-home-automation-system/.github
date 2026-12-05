@@ -125,8 +125,11 @@ the plug in between did not split it), the television off at 12:56:42 (5 min 18 
 one reading and one pass), **the plug off at 12:56:57**, the first `Switch.Set` of the service: the device reads
 `output` false with `source` `HTTP_in`, no restart of the plug, its MQTT connected, and its Bluetooth gateway goes on
 (the weather station every few seconds, weather-service not silent). No bedroom sensor had an event in the half hour
-after it - they had reported through the same gateway with the relay off earlier that day. Not yet seen: the plug
-switched on with the belt never started, and the lead of the phase on the real dashboard (about 15 s).
+after it - they had reported through the same gateway with the relay off earlier that day. **The plug switched on
+with the belt never started** (the same day): on at 13:42:27, the LG woken and on HDMI_2, no session of the
+treadmill, the television off at 13:47:44 (5 min 17 s after the switch-on) and the plug off at 13:47:59 - `output`
+false, `source` `HTTP_in`, the weather station still received. Not seen by anybody: the lead of the phase on the
+real dashboard (about 15 s).
 
 Since HAS-535 (0.10.0) the usage reads of the televisions, for their cards on the dashboard (HAS-536):
 `GET /home/media/televisions` - every television of the list in its order: `id`, `vendor` (`lg` / `samsung`), `room`,
