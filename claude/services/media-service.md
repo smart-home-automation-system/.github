@@ -84,7 +84,10 @@ the output, the draw, the energy counter and `working`, or failed) in memory - t
 follows. The belt works at a draw of 20 W and above with the relay on; a pause or a gap in the readings up to 3 minutes
 does not split a session (the thresholds of HAS-532, owner 2026-12-03), the first reading past it ends the session at
 its last sight; the energy is the sum of the steps of `aenergy.total`. `treadmill_session` (Flyway V2, one open session);
-a failed reading changes nothing. `GET /home/media/treadmill` (powered, working, power, readAt - only while the latest
+a failed reading changes nothing. Since HAS-582 (0.11.1) a failed reading is a WARN only once
+`media.treadmill.failures-before-warn` readings in a row failed (3 by default, at least 1 - 30 s without the plug; about
+ten single failures a night had each been a WARN): below it DEBUG, above it nothing, the INFO of the return only after
+that WARN; a failed database write stays a WARN at the first failure. `GET /home/media/treadmill` (powered, working, power, readAt - only while the latest
 reading answered; since, todaySeconds), `/treadmill/sessions?from=&to=` and `/treadmill/days?from=&to=` (dates of the
 house, both included, at most 92 days - 400 `INVALID_PERIOD`); a session belongs to the day it started on. Verified on
 2026-12-03 after the deploy: Flyway applied V2, the plug read off through the gateway, `INVALID_PERIOD` answered.
@@ -151,7 +154,11 @@ Prometheus under `app="media-service"`.
 
 ## Releases
 
-- **0.11.0** (2026-12-05, HAS-584: the television off after 5 min instead of 10 and the plug of the treadmill switched
+- **0.11.1** (2026-12-05, HAS-582: a failed reading of the treadmill plug is a WARN only after
+  `media.treadmill.failures-before-warn` (3) failures in a row, below it DEBUG, the return an INFO only after a WARN; no
+  endpoint change, no migration, no new variable, no new secret). Verified after the deploy: the image digest of Docker
+  Hub, a clean start, 0 restarts.
+- 0.11.0 (2026-12-05, HAS-584: the television off after 5 min instead of 10 and the plug of the treadmill switched
   off after it, only while the belt certainly stands - `media.treadmill.standby-power`, the phase `switching plug off`,
   Flyway V4; no endpoint change, no new variable, no new secret)
 - 0.10.0 (2026-12-04, HAS-535: the usage reads of the televisions - `GET /televisions`, `/televisions/{id}/sessions`,
