@@ -118,9 +118,15 @@ read of the rule's own right before the command (cut after 4 s) shows the same. 
 (Flyway V4 replaces the CHECK of the phase; `offAt` left out in it); `last_output` false is stored once the plug took
 the command, so switching it on again is a switch-on like any other. Left as it is: an LG that is on but does not
 answer its registration reads as off already, and then the plug goes off too. Verified on 2026-12-05 after the deploy:
-Flyway applied V4, a clean start, the plug read off, `rule` automation on and idle. The first real session - the
-television off after 5 min, the plug after it, the Bluetooth gateway of the plug still reporting - is still to be
-watched.
+Flyway applied V4, a clean start, the plug read off, `rule` automation on and idle. **The first real session**
+(2026-12-05, the owner on the treadmill): the plug switched on 12:49:10, the LG on 9 s after the wake and on HDMI_2
+at 12:49:25, the belt at work 12:49:30 - 12:51:24 (session 5, 113 s, 2.5 Wh - stored as before; one failed read of
+the plug in between did not split it), the television off at 12:56:42 (5 min 18 s after the last sight of the belt -
+one reading and one pass), **the plug off at 12:56:57**, the first `Switch.Set` of the service: the device reads
+`output` false with `source` `HTTP_in`, no restart of the plug, its MQTT connected, and its Bluetooth gateway goes on
+(the weather station every few seconds, weather-service not silent). No bedroom sensor had an event in the half hour
+after it - they had reported through the same gateway with the relay off earlier that day. Not yet seen: the plug
+switched on with the belt never started, and the lead of the phase on the real dashboard (about 15 s).
 
 Since HAS-535 (0.10.0) the usage reads of the televisions, for their cards on the dashboard (HAS-536):
 `GET /home/media/televisions` - every television of the list in its order: `id`, `vendor` (`lg` / `samsung`), `room`,
