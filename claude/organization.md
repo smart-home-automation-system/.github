@@ -205,7 +205,7 @@ every consumer:
   account (`magikabdul/amx-tenczynek`); the workspace directory is named `amx`. The masters
   and their addresses are in `src/systemCholewaTenczynek.apw`.
 - `web-application` — the dashboard: Angular 22 + Angular Material, desktop-first, installed as a PWA on the household's
-  iPhones. Current release **0.71.0** (2026-12-05, HAS-541). Frontend tasks carry the label `frontend`. Its release history,
+  iPhones. Current release **0.72.0** (2026-12-07, HAS-580). Frontend tasks carry the label `frontend`. Its release history,
   the views, **every place it writes to the house** and **the minimum version of each service a view needs** are in
   `claude/services/web-application.md` - read it before changing an endpoint the dashboard uses. What every backend
   task has to know:
@@ -563,6 +563,13 @@ monitoring through the household notifications.
   `BrokerPasswordCheck` moved to `cholewa-commons` 1.9.0 with HAS-235).
 - Private **LAN IPs** already in service configs are tolerated (2026-07) — do not flag them.
   Secrets, tokens and credentials remain strictly forbidden in public repos.
+- **Line endings are LF everywhere, set by `.gitattributes`** (owner, 2026-12-07) - in the repository and in the
+  working copy on Windows too, never left to `core.autocrlf` of a machine (it gave CRLF working copies, and Prettier,
+  which writes LF, marked untouched files as changed). Every repository carries `* text=auto eol=lf` with the
+  exceptions `*.cmd text eol=crlf` and `*.bat text eol=crlf`; an `.editorconfig` says `end_of_line = lf`; then
+  `git add --renormalize .` once. No task of its own: each repository is converted in the PR of its next task (a new
+  one from `new-service` / `new-library` gets it at once). Converted: `web-application` (HAS-580). Not yet (today 11 services carry only `/mvnw`
+  LF and `*.cmd` CRLF, `deployment-tools` and `organization-repository` only `*.sh` LF).
 - **CI/CD** — GitHub Actions in every repo: `CI.yml` (build + tests), `sonar.yml`, and
   `release.yml` (services: Docker image `magikabdul/<repo>` on Docker Hub) or `package.yml`
   (libraries: GitHub Packages), both on a GitHub release; poms keep a dev version. **The Discord
