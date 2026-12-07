@@ -70,13 +70,24 @@ open session of a Samsung without power, one LG timeout splitting a session, the
 
 Since HAS-537 (0.7.0) the commands of the LG: `POST /home/media/televisions/{id}/power?state=on|off&source=dashboard&member=`
 and `.../input?input=` (the name the LG gives, `HDMI_2` the treadmill), 202. The television first (404
-`UNKNOWN_TELEVISION`, any but an `lg` 409 `TELEVISION_COMMAND_NOT_SUPPORTED` - the Samsung takes its power-off in
-HAS-578), then the member as for the unlock, then the command, sent once. On is a wake through amx-service (502
+`UNKNOWN_TELEVISION`, a command its vendor does not take 409 `TELEVISION_COMMAND_NOT_SUPPORTED` - the input of the
+Samsung since HAS-578), then the member as for the unlock, then the command, sent once. On is a wake through amx-service (502
 `WAKE_FAILED`), confirmed by the readings of the tracker (`WakeWatch`: an INFO with the seconds, a WARN when still off
 2 min after); off and the input over SSAP - 503 `TELEVISION_UNAVAILABLE` when nothing was sent (off on an LG in standby),
 502 `TELEVISION_REFUSED`, 504 `TELEVISION_TIMEOUT` once written and unanswered. Verified on 2026-12-03 through the
 gateway: on after 3 h 48 min of standby (on 7 s after the wake), `HDMI_2`, off - each 202 within 0.3 s; the LG answers
 `turnOff` before it closes the socket; off again 503 after 5 s; the Samsung 409.
+
+Since HAS-578 (0.12.0) the Samsung of sanctum takes the same `.../power?state=on|off` (its input stays 409): one `POST
+https://<address>:1516/` of Samsung IP Control (JSON-RPC 2.0 `powerControl`, `powerOn` / `powerOff`, the token of its
+pairing of HAS-577 in `params.AccessToken`), sent once, no wake (it answers in standby), TLS pinned by the fingerprint.
+Its server reads header names case-sensitively: `Accept: application/json`, `Host` and `Content-Length` exactly -
+reactor-netty's `host` and `content-length` are answered 400 with an empty body, so `CapitalisedHeaders` (a Netty
+handler) renames them (0.12.1 the length, 0.12.2 the host). A wrong or revoked token is HTTP 200 `-32700` - 502
+`TELEVISION_PAIRING_LOST` (pair again, replace the secret); any other answer 502 `TELEVISION_REFUSED`, none in time 504.
+Variables `television-sanctum-fingerprint` (plain) and `television-sanctum-token` (secret `media`), both mandatory; the
+token masked in the Logbook bodies. Verified on 2026-12-07 on 0.12.2: on (202, the reading `on` 8 s later) and off (202,
+`off` at the next reading), the token logged as `XXX`.
 
 Since HAS-540 (0.8.0) the treadmill: `TreadmillTracker` reads its plug every 10 s (inside `ScheduledPass.bounded`, 8 s;
 a whole Shelly call 2 s + 4 s below it, refused at the start); `TreadmillPlug` keeps the latest reading (answered with
@@ -154,6 +165,14 @@ Prometheus under `app="media-service"`.
 
 ## Releases
 
+- **0.12.2** (2026-12-07, HAS-578: `Host` sent under its exact name too - the first real command of 0.12.1 was answered
+  400 for `host`; no endpoint change, no new variable). Verified after the deploy: the image digest of Docker Hub, a clean
+  start, 0 restarts; the Samsung switched on and off for real.
+- **0.12.1** (2026-12-06, HAS-578: `Content-Length` sent under its exact name - the first real command of 0.12.0 was
+  answered 400 for `content-length`). Deployed and verified (digest, a clean start); its real command failed on `host`.
+- **0.12.0** (2026-12-06, HAS-578: the power of the Samsung over IP Control, `TELEVISION_PAIRING_LOST`, the variables
+  `television-sanctum-fingerprint` and `television-sanctum-token` - a new key in the secret `media`). Deployed and
+  verified (digest, a clean start); its real command failed on `content-length`.
 - **0.11.1** (2026-12-05, HAS-582: a failed reading of the treadmill plug is a WARN only after
   `media.treadmill.failures-before-warn` (3) failures in a row, below it DEBUG, the return an INFO only after a WARN; no
   endpoint change, no migration, no new variable, no new secret). Verified after the deploy: the image digest of Docker
