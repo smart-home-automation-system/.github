@@ -77,7 +77,7 @@ Do not confuse `api-gateway-service` (HTTP edge) with `amx-service` (AMX hardwar
 |---|---|---|---|
 | `cholewa-commons` | Common utilities: the error contract, the pooled R2DBC factory, English validation messages, the RabbitMQ connection name, `NotificationPublisher`, the required properties, `DomainExceptionProcessor`, Logbook in the reactive chain, the scheduler pool and `ScheduledPass`. | ai, aircon, amx, api-gateway, appliance, blinds, boiler, database, energy, gate, heating, light, media, notification, presence, safety, shelly-cloud, water, weather | **2.0.0** (HAS-494) |
 | `cholewa-security` | Security / auth. | none yet — kept for possible future auth in `api-gateway-service` | **1.0.0** |
-| `smart-home-sdk` | Shared domain / API models (household, device registry, calendar, device events, household notifications). | aircon, amx, appliance, blinds, boiler, database, energy, gate, heating, light, media, notification, presence, safety, shelly-cloud, water, weather | **1.29.0** (HAS-550) |
+| `smart-home-sdk` | Shared domain / API models (household, device registry, calendar, device events, household notifications). | aircon, amx, appliance, blinds, boiler, database, energy, gate, heating, light, media, notification, presence, safety, shelly-cloud, water, weather | **1.30.0** (HAS-565) |
 | `shelly-client` | Models of what a Shelly answers and publishes, reactive HTTP clients (Gen2+ RPC, Gen1) and the MQTT decoder. | aircon, appliance, blinds, energy, gate, heating, light, media, water, weather, boiler (2.7.0 - its clients switched off in boiler); shelly-cloud (still on 1.0.0) | **2.7.0** (HAS-389) |
 
 Versions in the services (2026-11-07): `cholewa-commons` 2.0.0 on aircon, api-gateway, appliance, database, energy, gate, heating, light, media, notification, presence, boiler and amx; 1.14.0 on blinds, safety and weather; 1.13.0 on water;
@@ -163,6 +163,10 @@ every consumer:
   alarm - open for long, whoever is or is not at home; no cold and no empty-house event) and `driveway gate closed` (its end,
   `reminder` 0) - events of their own, never worded as a garage gate. No new field: `subject` (the gate), `deviceId`,
   `openSince`, `reminder` 0-10. notification-service (HAS-551) reads them before gate-service publishes them (HAS-552..554).
+  **A load cut after its work (1.30.0, HAS-565, epic HAS-520)**: `HouseholdEvent` gains `load shedding device cut` - a load
+  named in a `load shedding device running` message of the episode was cut once its work finished. No new field: `subject`
+  (the SOLAX), `devices` (the loads cut in one pass), `reminder` 0. notification-service (HAS-566) reads it before
+  energy-service publishes it (HAS-567); energy-service maps an unknown event to "over" in `ToldEpisode` - HAS-567 adds the case.
 - **`shelly-client` 2.0.0** registers three beans in every WebFlux application that bumps it
   (`ShellyRpcClient`, `ShellyGen1Client`, `ShellyMqttDecoder`; `shelly.client.enabled: false`
   keeps them out). States are text, not enums; what a device did not send is `null`; nothing
@@ -568,7 +572,7 @@ monitoring through the household notifications.
   which writes LF, marked untouched files as changed). Every repository carries `* text=auto eol=lf` with the
   exceptions `*.cmd text eol=crlf` and `*.bat text eol=crlf`; an `.editorconfig` says `end_of_line = lf`; then
   `git add --renormalize .` once. No task of its own: each repository is converted in the PR of its next task (a new
-  one from `new-service` / `new-library` gets it at once). Converted: `web-application` (HAS-580). Not yet (today 11 services carry only `/mvnw`
+  one from `new-service` / `new-library` gets it at once). Converted: `web-application` (HAS-580), `smart-home-sdk` (HAS-565). Not yet (today 11 services carry only `/mvnw`
   LF and `*.cmd` CRLF, `deployment-tools` and `organization-repository` only `*.sh` LF).
 - **CI/CD** — GitHub Actions in every repo: `CI.yml` (build + tests), `sonar.yml`, and
   `release.yml` (services: Docker image `magikabdul/<repo>` on Docker Hub) or `package.yml`
