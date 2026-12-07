@@ -18,6 +18,8 @@ reads first. Its own `CLAUDE.md` and README go deeper. Local port 6018.
 - Reads the Shelly plug of the treadmill (TREADMILL, Plug S Gen3, `Switch.GetStatus` through `shelly-client` 2.7.0,
   `treadmill-address` of the manifest) - from 0.8.0; **switches its relay off** (`Switch.Set`) from 0.11.0 - the plug is
   also the BTHome gateway of the weather station and of the bedroom sensors, which keeps working with the relay off.
+- Calls the Denon AV receiver over telnet (port 23, `deployment-tools/scripts/media/denon-amplifier.md`) - from 0.13.0
+  (HAS-579).
 - Broker: none. Database: `home-automation-media` (since 0.6.0, HAS-534), pool 2, Flyway (`flyway-url-media` of the
   secret `database`).
 - **Before a change that touches what crosses these lines, read their files too**: `database-service.md`,
@@ -88,6 +90,19 @@ handler) renames them (0.12.1 the length, 0.12.2 the host). A wrong or revoked t
 Variables `television-sanctum-fingerprint` (plain) and `television-sanctum-token` (secret `media`), both mandatory; the
 token masked in the Logbook bodies. Verified on 2026-12-07 on 0.12.2: on (202, the reading `on` 8 s later) and off (202,
 `off` at the next reading), the token logged as `XXX`.
+
+Since HAS-579 (0.13.0) the power of the Denon AV receiver: `media.amplifiers[]` (a list, not the registry; the Denon,
+id 1, `amplifier-denon-address`, required, plain env), read and switched over its telnet control protocol (port 23, lines
+ending in CR; Network Control "Always On", so it answers in standby). `GET /home/media/amplifiers` reads each one when
+asked (`id`, `vendor` `denon`, `state` `on` / `off` - left out when not known, never off; nothing stored).
+`POST /home/media/amplifiers/{id}/power?state=on|off&source=dashboard&member=` - the amplifier first (404
+`UNKNOWN_AMPLIFIER`, new), the member as for the unlock, then `PWON` / `PWSTANDBY`, sent once; 202 once the line of the
+state sent came (`PW?` asked after 1 s for a receiver that does not echo a state it is in; the other state on the way is
+no answer). 503 `AMPLIFIER_UNAVAILABLE` (not reached, nothing sent), 504 `AMPLIFIER_TIMEOUT` (may have been carried
+out), 502 `AMPLIFIER_REFUSED` (closed before the answer) - the codes of `AmplifierError`, shared with the unlock; the
+dashboard (HAS-580) words them per button. The Harman Kardon gets no power control (owner, 2026-12-05). Verified on
+2026-12-07 after the deploy through the gateway: read `off`, on (202, read `on`) and off (202, read `off`) on the real
+receiver.
 
 Since HAS-540 (0.8.0) the treadmill: `TreadmillTracker` reads its plug every 10 s (inside `ScheduledPass.bounded`, 8 s;
 a whole Shelly call 2 s + 4 s below it, refused at the start); `TreadmillPlug` keeps the latest reading (answered with
@@ -165,7 +180,10 @@ Prometheus under `app="media-service"`.
 
 ## Releases
 
-- **0.12.2** (2026-12-07, HAS-578: `Host` sent under its exact name too - the first real command of 0.12.1 was answered
+- **0.13.0** (2026-12-07, HAS-579: the power of the Denon - `GET /amplifiers`, `POST /amplifiers/{id}/power`,
+  `UNKNOWN_AMPLIFIER`; required plain env `amplifier-denon-address`, no new secret, no migration). Verified after the
+  deploy: the image digest of Docker Hub, a clean start, 0 restarts; the Denon switched on and off for real.
+- 0.12.2 (2026-12-07, HAS-578: `Host` sent under its exact name too - the first real command of 0.12.1 was answered
   400 for `host`; no endpoint change, no new variable). Verified after the deploy: the image digest of Docker Hub, a clean
   start, 0 restarts; the Samsung switched on and off for real.
 - **0.12.1** (2026-12-06, HAS-578: `Content-Length` sent under its exact name - the first real command of 0.12.0 was
