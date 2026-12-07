@@ -99,6 +99,13 @@ moves into that repository's `CLAUDE.md` with its next task and is then removed 
   rest is in `SETUP.md`, "Shell pitfalls".
 - Claude never types a password into a device or a page - the owner logs in. Credentials are read only by the scripts of
   `SETUP.md` 4a, never from `.env` directly.
+- **A login Claude needs - to a device, a camera, a cloud API - comes from `<workspace>/.env`** (owner, 2026-12-07), and
+  the way to it is not worked out anew each time: Claude asks the owner whether the entries exist, or asks him to add
+  them, and gives the exact lines to paste - the variable names and the format, one `<VENDOR>_<PLACE>_USERNAME=` /
+  `<VENDOR>_<PLACE>_PASSWORD=` pair per device (`REOLINK_SAUNA_USERNAME`), a key or a token under the name its vendor
+  uses. It then reads them only through a script of the `SETUP.md` 4a pattern, written for that API: the script loads the
+  file, never prints a value or a token, and refuses whatever is not a read unless a flag says the owner asked for the
+  write. The names in use are listed in `SETUP.md` 4a - a new script adds its lines there in the same change.
 - **A change of the configuration of a Shelly device goes straight to the owner's `shelly-manager` session** (owner,
   2026-11-28) - the MQTT settings, which need the password of the broker user `shelly`, the tuning of a sensor: Claude
   sends that session the task itself (`SendMessage`; the session is found by its title, its folder is

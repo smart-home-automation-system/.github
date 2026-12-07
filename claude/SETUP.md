@@ -242,6 +242,20 @@ or `dockerhub-api.sh - [curl args] < paths.txt` for many calls under one login (
 path is replaced by the account name; there is no `jq` on the machine, so the skill parses the
 answers itself). Its allow rule: `Bash(bash organization-repository/claude/scripts/dockerhub-api.sh:*)`.
 
+The devices on the LAN follow the pattern too; their scripts name private addresses, so they live in
+`deployment-tools/scripts`:
+
+- The Hikvision door station at the gate: `HIKVISION_USERNAME` / `HIKVISION_PASSWORD`, read by `hikvision-api.sh`
+  (`bash deployment-tools/scripts/hikvision-api.sh <path below /ISAPI/> [curl args]`).
+- The Reolink camera of the sauna: `REOLINK_SAUNA_USERNAME` / `REOLINK_SAUNA_PASSWORD`, read by `reolink-api.sh`
+  (`bash deployment-tools/scripts/reolink-api.sh sauna <Command> ['<json param>']`), which logs in, runs one command
+  and logs out, pins the certificate of the camera and refuses a command that is not a read without `--write`. Another
+  Reolink gets its own pair (`REOLINK_<PLACE>_...`) and an entry in the script.
+
+**The rule for a new login** (owner, 2026-12-07; `working-rules.md`): Claude asks the owner whether the entries exist
+or asks him to add them, giving the exact lines for `.env` (names and format), and reads them only through such a
+script - never by reading the file. Every name in use is listed in this section.
+
 ### 5. Skills
 
 - Built-in Claude Code skills (`/code-review`, `/security-review`, `/review`, …) work out
