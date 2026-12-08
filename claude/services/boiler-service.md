@@ -8,6 +8,7 @@ on this service, or on a service that talks to it, reads first. Its own `CLAUDE.
 - Calls over HTTP: `heating-service`, `water-service`.
 - Called by: `api-gateway-service` (and the dashboard through the gateway).
 - Broker: alerts to `/notification`.
+- Database: `home-automation-boiler` (the history of the furnace, HAS-573), read by HAS-574.
 - **Before a change that touches what crosses these lines, read their files too**: `heating-service.md`, `water-service.md` - and the contracts in `../organization.md`.
 
 ## What it does
@@ -40,9 +41,25 @@ and idle, about 12 W burning - the logs of 2026-11-18 - 2026-12-02). The status 
 3-11). `GET /home/boiler/status` carries `furnace.burning` - left out while not known (before the first read, after a
 switch-on until the next read) and for the pumps; `false` after a switch-off. Written from an answer alone, so a failed
 read or a power cut keeps the last value with its time: **the dashboard (HAS-572) judges it together with the age of
-`lastMessageReply.timestamp`**. Not an input of the control pass, no alert, no history (HAS-573 stores the states).
+`lastMessageReply.timestamp`**. Not an input of the control pass, no alert.
+
+Since HAS-573 (1.9.0, epic HAS-570) it **stores the states of the furnace** in a database of its own,
+`home-automation-boiler` (pool 2 of the 47 connections, Flyway V1): the table `furnace_state` (`id`, `state` - `off` /
+`idle` / `burning` / `unknown`, `changed_at` in the local time of the house) gets a row **on a change only**, the state
+of every status read of the Pro 4 (one minute) - a failed read is `unknown`, so a hang is never counted as burning or
+idle. Stored as the last step of the pass, bounded at 10 s, never failing it; a failed migration at the start is an
+ERROR, never a failed start (`Recreate` - the furnace must not wait for its history). Nothing is written when a pod goes
+away, so the last row seems to last through its downtime - **HAS-574 (the daily times) takes that into account**. No
+backfill: the history starts on 2026-12-09.
 
 ## Releases
+
+- **1.9.0** (2026-12-09, HAS-573: the states of the furnace in the database `home-automation-boiler` - `furnace_state`,
+  a row on a change only, `unknown` for a failed read; the pool of cholewa-commons, 2 connections - the project split
+  30, 33 of 47 with ristretto; `FlywayConfig` lets the start go on after a failed migration; Testcontainers for the
+  repository test; the secret `database` got `name-boiler` and `flyway-url-boiler`. Rehearsed on a throwaway SSL
+  PostgreSQL 16. Deployed the same day: digest sha256:b90f1108 matches Docker Hub, a clean start, Flyway applied V1 on
+  PostgreSQL 17, the first pass stored `burning`)
 
 - **1.8.0** (2026-12-08, HAS-571: `furnace.burning` from the power of output 0, `boiler.furnace.burning-from` 8 W;
   smart-home-sdk 1.30.0, shelly-client 2.8.0, LF line endings by `.gitattributes`. Deployed the same day: digest
