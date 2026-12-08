@@ -33,7 +33,21 @@ outage and 6 per 24 h, an outage ending with a pass that proves the Pro 4. A hel
 Pro 4 says when the cuts are used up. State in memory. **The Deployment runs one replica with `Recreate`** since
 1.6.0: during the rolling update of 1.5.0 two pods drove the same relays for a few seconds.
 
+Since HAS-571 (1.8.0, epic HAS-570) it **tells a burning furnace from an enabled one**: output 0 of the Pro 4PM is the
+enable input of the furnace, which decides itself whether to fire, and its power tells the two apart (about 1.5 W enabled
+and idle, about 12 W burning - the logs of 2026-11-18 - 2026-12-02). The status read it already makes is decoded as
+`SwitchStatus` (its `apower` keeps the decimals); burning = output on and `apower` >= `boiler.furnace.burning-from` (8 W,
+3-11). `GET /home/boiler/status` carries `furnace.burning` - left out while not known (before the first read, after a
+switch-on until the next read) and for the pumps; `false` after a switch-off. Written from an answer alone, so a failed
+read or a power cut keeps the last value with its time: **the dashboard (HAS-572) judges it together with the age of
+`lastMessageReply.timestamp`**. Not an input of the control pass, no alert, no history (HAS-573 stores the states).
+
 ## Releases
+
+- **1.8.0** (2026-12-08, HAS-571: `furnace.burning` from the power of output 0, `boiler.furnace.burning-from` 8 W;
+  smart-home-sdk 1.30.0, shelly-client 2.8.0, LF line endings by `.gitattributes`. Deployed the same day: digest
+  sha256:345cc28f matches Docker Hub, a clean start, the first read of the idle furnace - 1.5 W - answered
+  `burning: false`)
 
 - **1.7.0** (2026-12-01, HAS-560: the cut is real - `Switch.Set?id=0&on=false&toggle_after=15` to the guard, never
   retried, the return of the Pro 4 told as an info with its silent period, a guard found off with no own cut in the
