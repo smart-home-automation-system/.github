@@ -56,7 +56,8 @@ Since HAS-568 (epic HAS-520, shelly-client 2.8.0) a plug of the load shedding th
 
 ## Releases
 
-- **0.31.1** (2026-12-08, HAS-568: a plug back on by its own power-on cut again, an off-before plug switched off again; the Gen1 read by `/status` with its uptime; shelly-client 2.8.0; no migration, no new variable)
+- **0.32.0** (2026-12-08, HAS-569: the loss, a low battery, a reminder and the return of a grid outage marked told only once the broker confirmed them - one not confirmed sent again with the next pass, never a burst (the reminder of 14:44 on 2026-11-30 was lost to a broker not up yet); V27 `grid_outage.loss_told` / `end_told` (default true), so a restart in between still tells it; the notice timeout 5 s; no new variable, rollback safe)
+- 0.31.1 (2026-12-08, HAS-568: a plug back on by its own power-on cut again, an off-before plug switched off again; the Gen1 read by `/status` with its uptime; shelly-client 2.8.0; no migration, no new variable)
 - 0.31.0 (2026-12-07, HAS-567: a load told as running and cut after its work told to the household - `load shedding device cut`; V26 widens `load_shedding_message_event_check` with `cut`; `smart-home-sdk` 1.30.0; LF line endings by `.gitattributes`; no new variable)
 - 0.30.1 (2026-12-04, HAS-581: the Thermomix cut after 5 idle minutes during the load shedding, was 10; `smart-home-sdk` 1.29.0, a no-op bump; no migration, no new variable)
 - 0.30.0 (2026-11-30, HAS-564: the household told when the oven works during the load shedding - `OVEN` among the loads still at work, once an episode; the start waits for the first reading of the oven, at most 2 min; no migration, no new variable)
