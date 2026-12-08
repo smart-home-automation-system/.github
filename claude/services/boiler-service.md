@@ -47,7 +47,7 @@ read or a power cut keeps the last value with its time: **the dashboard (HAS-572
 - **1.8.0** (2026-12-08, HAS-571: `furnace.burning` from the power of output 0, `boiler.furnace.burning-from` 8 W;
   smart-home-sdk 1.30.0, shelly-client 2.8.0, LF line endings by `.gitattributes`. Deployed the same day: digest
   sha256:345cc28f matches Docker Hub, a clean start, the first read of the idle furnace - 1.5 W - answered
-  `burning: false`)
+  `burning: false`, and the read of 19:16 with the burner on - 12.7 W, pf 0.97 - `burning: true`)
 
 - **1.7.0** (2026-12-01, HAS-560: the cut is real - `Switch.Set?id=0&on=false&toggle_after=15` to the guard, never
   retried, the return of the Pro 4 told as an info with its silent period, a guard found off with no own cut in the
