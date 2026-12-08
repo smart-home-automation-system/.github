@@ -182,6 +182,11 @@ there.
 - The frost protection of sanctum was proven by a real cold event on 2026-11-27 (7.9 °C, unit 144 on 13:09 - 13:40 by the
   rule, the radiator plug untouched; HAS-387 Done) - never propose a staged test by raising the schedule; its start stays
   strictly below 8.0 °C (owner, 2026-11-16 / 24).
+- Sanctum is sometimes heated by hand with a gas cylinder heater (owner, 2026-12-08: a ceramic heater of three burners,
+  about 4.2 kW with all three lit, used when the room is to warm up faster) - no service reads or switches it. A rise of
+  the room the unit does not explain (above about 3 °C/h, or with the unit off, as on 2026-12-05) is that heater, never
+  an anomaly to report; a heating figure of the unit is taken only from a session of the unit alone (2026-12-07,
+  2026-12-08: 2.5-2.8 °C/h from 10 °C).
 
 ### water-service
 
