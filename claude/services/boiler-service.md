@@ -9,6 +9,7 @@ on this service, or on a service that talks to it, reads first. Its own `CLAUDE.
 - Called by: `api-gateway-service` (and the dashboard through the gateway).
 - Broker: alerts to `/notification`.
 - Database: `home-automation-boiler` (the history of the furnace, HAS-573), read by HAS-574.
+- Read by the dashboard: `GET /home/boiler/status` (HAS-572) and the history of the furnace (HAS-574, for the charts of HAS-575).
 - **Before a change that touches what crosses these lines, read their files too**: `heating-service.md`, `water-service.md` - and the contracts in `../organization.md`.
 
 ## What it does
@@ -52,7 +53,25 @@ ERROR, never a failed start (`Recreate` - the furnace must not wait for its hist
 away, so the last row seems to last through its downtime - **HAS-574 (the daily times) takes that into account**. No
 backfill: the history starts on 2026-12-09.
 
+Since HAS-574 (1.10.0, epic HAS-570) it **serves the daily times of the furnace** for the charts of the dashboard
+(HAS-575), read straight from `furnace_state`: `GET /home/boiler/furnace/days?from=&to=` -
+`[{date, enabledMinutes, burningMinutes, unknownMinutes, burnerStarts}]` (whole minutes, enabled = idle + burning, every
+period of burning a start of the burner; a period across midnight split, today up to now, a day before the first row or
+after today left out, at most 92 days) - and `GET /home/boiler/furnace/history?from=&to=` - `[{start, end, state}]` cut
+to the days asked for, the open period ending at now, at most 7 days; outside the bounds 400 `INVALID_PERIOD`. **Nothing
+is merged** (owner, 2026-12-09): the toggling burning / idle every 2-3 min while the house heats is real cycling of the
+burner - output 0 draws 1.5 W or 12 W, never near the 8 W threshold, and the per-minute energy of the Pro 4 shows each
+cycle (about 2 min burning, 3 min idle, about 12 starts an hour); the burning minutes of the rows match that energy within
+a few per cent. "Now" comes from the clock of the service - the session of the managed PostgreSQL runs in UTC while
+`changed_at` is the local time of the house. The downtime of a pod is not visible (the last row lasts through it) -
+accepted.
+
 ## Releases
+
+- **1.10.0** (2026-12-09, HAS-574: `GET /home/boiler/furnace/days` and `/furnace/history`, read straight from the rows,
+  "now" from the service clock, `INVALID_PERIOD` outside 92 / 7 days; smart-home-sdk 1.31.0. Deployed the same day:
+  digest sha256:9feafde9 matches Docker Hub, a clean start; through the gateway 2026-12-09 answered 255 min enabled, 95
+  min burning, 43 starts and 89 periods - the 89 rows, 43 of them burning, 255.1 / 94.7 min in SQL)
 
 - **1.9.0** (2026-12-09, HAS-573: the states of the furnace in the database `home-automation-boiler` - `furnace_state`,
   a row on a change only, `unknown` for a failed read; the pool of cholewa-commons, 2 connections - the project split
