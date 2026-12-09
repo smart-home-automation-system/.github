@@ -77,7 +77,7 @@ Do not confuse `api-gateway-service` (HTTP edge) with `amx-service` (AMX hardwar
 |---|---|---|---|
 | `cholewa-commons` | Common utilities: the error contract, the pooled R2DBC factory, English validation messages, the RabbitMQ connection name, `NotificationPublisher`, the required properties, `DomainExceptionProcessor`, Logbook in the reactive chain, the scheduler pool and `ScheduledPass`. | ai, aircon, amx, api-gateway, appliance, blinds, boiler, database, energy, gate, heating, light, media, notification, presence, safety, shelly-cloud, water, weather | **2.0.0** (HAS-494) |
 | `cholewa-security` | Security / auth. | none yet — kept for possible future auth in `api-gateway-service` | **1.0.0** |
-| `smart-home-sdk` | Shared domain / API models (household, device registry, calendar, device events, household notifications). | aircon, amx, appliance, blinds, boiler, database, energy, gate, heating, light, media, notification, presence, safety, shelly-cloud, water, weather | **1.30.0** (HAS-565) |
+| `smart-home-sdk` | Shared domain / API models (household, device registry, calendar, device events, household notifications). | aircon, amx, appliance, blinds, boiler, database, energy, gate, heating, light, media, notification, presence, safety, shelly-cloud, water, weather | **1.31.0** (HAS-589) |
 | `shelly-client` | Models of what a Shelly answers and publishes, reactive HTTP clients (Gen2+ RPC, Gen1) and the MQTT decoder. | energy, boiler (2.8.0 - its clients switched off in boiler); aircon, appliance, blinds, gate, heating, light, media, water, weather (2.7.0); shelly-cloud (still on 1.0.0) | **2.8.0** (HAS-568) |
 
 Versions in the services (2026-11-07): `cholewa-commons` 2.0.0 on aircon, api-gateway, appliance, database, energy, gate, heating, light, media, notification, presence, boiler and amx; 1.14.0 on blinds, safety and weather; 1.13.0 on water;
@@ -167,6 +167,12 @@ every consumer:
   named in a `load shedding device running` message of the episode was cut once its work finished. No new field: `subject`
   (the SOLAX), `devices` (the loads cut in one pass), `reminder` 0. notification-service (HAS-566) reads it before
   energy-service publishes it (HAS-567); energy-service maps an unknown event to "over" in `ToldEpisode` - HAS-567 adds the case.
+  **The sauna (1.31.0, HAS-589, epic HAS-588)**: `HouseholdEvent` gains `sauna started`, `sauna ready` and `sauna heating
+  stalled` - information of sauna-service, none an alarm, each told once a session, `reminder` 0. No new field: `subject`
+  `Sauna`, `deviceId` the probe of the cabin in the registry (138 - still required, owner 2026-12-09), `room` `sauna`,
+  `temperature` the cabin at the event - **its upper bound widened from 60 to 150**, so an older reader that validates
+  refuses a hot cabin. notification-service (HAS-590) reads the events before sauna-service publishes them; energy (a
+  `default`), heating and gate (no `switch` over the event) are not affected.
 - **`shelly-client` 2.0.0** registers three beans in every WebFlux application that bumps it
   (`ShellyRpcClient`, `ShellyGen1Client`, `ShellyMqttDecoder`; `shelly.client.enabled: false`
   keeps them out). States are text, not enums; what a device did not send is `null`; nothing
