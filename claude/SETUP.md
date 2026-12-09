@@ -250,7 +250,9 @@ The devices on the LAN follow the pattern too; their scripts name private addres
 - The Reolink camera of the sauna: `REOLINK_SAUNA_USERNAME` / `REOLINK_SAUNA_PASSWORD`, read by `reolink-api.sh`
   (`bash deployment-tools/scripts/reolink-api.sh sauna <Command> ['<json param>']`), which logs in, runs one command
   and logs out, pins the certificate of the camera and refuses a command that is not a read without `--write`. Another
-  Reolink gets its own pair (`REOLINK_<PLACE>_...`) and an entry in the script.
+  Reolink gets its own pair (`REOLINK_<PLACE>_...`) and an entry in the script. The script also knows the four
+  cameras of the driveway, each with its own pair: `gate` (`REOLINK_GATE_USERNAME` / `REOLINK_GATE_PASSWORD`),
+  `garage` (`REOLINK_GARAGE_...`), `front` (`REOLINK_FRONT_...`) and `driveway` (`REOLINK_DRIVEWAY_...`).
 
 **The rule for a new login** (owner, 2026-12-07; `working-rules.md`): Claude asks the owner whether the entries exist
 or asks him to add them, giving the exact lines for `.env` (names and format), and reads them only through such a
