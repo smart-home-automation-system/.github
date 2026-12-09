@@ -44,6 +44,7 @@ code. After a release: the history goes into that file, the row here changes onl
 | `gate-service` | database, weather, presence, amx | amx |
 | `safety-service` | database, light, blinds, aircon | - |
 | `media-service` | database, amx | - |
+| `sauna-service` | - | - |
 
 ### Spring Boot microservices (all reactive — WebFlux)
 
@@ -68,6 +69,7 @@ code. After a release: the history goes into that file, the row here changes onl
 | `gate-service` | 6016 | The driveway gate with its state from its opening sensor (HAS-552), its history and its opening confirmed by the sensor (HAS-553), the household told when it stands open (HAS-554), and the intercom (the events of the Hikvision door station from the SDK bridge of `deployment-tools`), the two garage gates (told apart by the room `garage`) with their state, alarms and pulse, the events timeline, the household told of a ring and an opening; every ring wakes the door panels (entrance and hall) through amx-service. `POST /home/gate/open` is called by the dashboard and by amx-service (`source=panel`). `Recreate`, never scaled. | **0.16.1** (2026-12-02, HAS-554) |
 | `safety-service` | 6017 | The fire detectors (X-Sense, from the MQTT of the SBS50 base station): state, the fire alarm told to the whole household, the technical monitor, mute and self test, and the reactions to an alarm (lights on, blinds up, air conditioners off - each `source=safety`, behind switches that are off by default). `Recreate`, never scaled. | **0.5.0** (2026-11-22, HAS-468) |
 | `media-service` | 6018 | The audio and video equipment of the house - first the unlock of the amplifier that hangs after every loss of the grid (epic HAS-508; the route HAS-516, the button HAS-517). `POST /home/media/amplifier/unlock?source=dashboard&member=` sends the amplifier one file of its firmware form, once, one at a time, for a named member of the household (the profiles of database-service; since 0.3.0 no role or permission is judged - the dashboard decides who sees the button); 202, the six codes worded by the dashboard. Its own database `home-automation-media` since 0.6.0 (pool 2), no broker, `Recreate`, never scaled. Its state cannot be read: never a status or a detection. The televisions (epic HAS-531): the client of the LG of the bedroom over SSAP (HAS-533, one reading - on with its input, off, failed) and the reader of the Samsung of sanctum over its REST API (HAS-542 - on, standby is off, no answer is failed, never off); both read every 30 s, their state and on / off sessions stored (HAS-534); a list `media.televisions[]`, not the registry. The commands of the LG (HAS-537): `POST /home/media/televisions/{id}/power?state=` on or off and `.../input?input=` (`source=dashboard&member=`), on through the wake of amx-service, off and the input over SSAP, sent once; the Samsung takes on and off over Samsung IP Control (HAS-578 - HTTPS JSON-RPC on 1516, the token of its pairing in the secret `media`, its server reading header names case-sensitively, so `Host` and `Content-Length` are sent under these exact names), its input 409. The treadmill (HAS-540): its Shelly plug read every 10 s, its sessions stored (the belt works at 20 W and above, a pause up to 3 min does not split one; Flyway V2), `GET /home/media/treadmill`, `/sessions` and `/days`. The television rule (HAS-538): the LG woken and switched to HDMI_2 when the plug of the treadmill is switched on, off 5 min after the belt stopped (Flyway V3; 10 min before 0.11.0), a switch `PUT /home/media/treadmill/automation`, on by default; since HAS-584 the pass after the off switches the plug of the treadmill off too (`Switch.Set`, sent once) - only after its television and only while the belt certainly stands (a draw below 8 W, no work seen for 5 min, a fresh read right before the command; any doubt leaves it on), phase `switching plug off` (Flyway V4). The usage reads of the televisions (HAS-535): `GET /home/media/televisions` (state, since, input, today's time - missing never off), `.../{id}/sessions` and `.../{id}/days` (split at midnight, computed in SQL), for the television cards (HAS-536). The power of the Denon AV receiver (HAS-579): `GET /home/media/amplifiers` (read when asked, missing never off) and `POST /home/media/amplifiers/{id}/power?state=on\|off&source=dashboard&member=` over its telnet protocol (`PWON` / `PWSTANDBY` on 23, sent once), `media.amplifiers[]`, 404 `UNKNOWN_AMPLIFIER` and the `AMPLIFIER_*` codes of the unlock. | **0.13.0** (2026-12-07, HAS-579) |
+| `sauna-service` | 6019 | The wood-fired sauna (epic HAS-588): a service of its own since HAS-591, to read the cabin probe (registry 138) and keep its history, detect the sessions, tell the household `sauna started` / `sauna ready` / `sauna heating stalled`, switch the preheat plug of the vestibule and colour the lights of the sauna - the sauna leaves heating-service with HAS-601. Today the scaffold, Actuator only. Its own database `home-automation-sauna` (pool 2), one broker connection to `/notification` for `NotificationPublisher`, no `/device` listener. `Recreate`, never scaled. | **0.1.0** (2026-12-09, HAS-591) |
 
 Do not confuse `api-gateway-service` (HTTP edge) with `amx-service` (AMX hardware bridge).
 
@@ -75,14 +77,14 @@ Do not confuse `api-gateway-service` (HTTP edge) with `amx-service` (AMX hardwar
 
 | Library | Purpose | Current consumers | Latest |
 |---|---|---|---|
-| `cholewa-commons` | Common utilities: the error contract, the pooled R2DBC factory, English validation messages, the RabbitMQ connection name, `NotificationPublisher`, the required properties, `DomainExceptionProcessor`, Logbook in the reactive chain, the scheduler pool and `ScheduledPass`. | ai, aircon, amx, api-gateway, appliance, blinds, boiler, database, energy, gate, heating, light, media, notification, presence, safety, shelly-cloud, water, weather | **2.0.0** (HAS-494) |
+| `cholewa-commons` | Common utilities: the error contract, the pooled R2DBC factory, English validation messages, the RabbitMQ connection name, `NotificationPublisher`, the required properties, `DomainExceptionProcessor`, Logbook in the reactive chain, the scheduler pool and `ScheduledPass`. | ai, aircon, amx, api-gateway, appliance, blinds, boiler, database, energy, gate, heating, light, media, notification, presence, safety, sauna, shelly-cloud, water, weather | **2.0.0** (HAS-494) |
 | `cholewa-security` | Security / auth. | none yet — kept for possible future auth in `api-gateway-service` | **1.0.0** |
-| `smart-home-sdk` | Shared domain / API models (household, device registry, calendar, device events, household notifications). | aircon, amx, appliance, blinds, boiler, database, energy, gate, heating, light, media, notification, presence, safety, shelly-cloud, water, weather | **1.31.0** (HAS-589) |
-| `shelly-client` | Models of what a Shelly answers and publishes, reactive HTTP clients (Gen2+ RPC, Gen1) and the MQTT decoder. | energy, boiler (2.8.0 - its clients switched off in boiler); aircon, appliance, blinds, gate, heating, light, media, water, weather (2.7.0); shelly-cloud (still on 1.0.0) | **2.8.0** (HAS-568) |
+| `smart-home-sdk` | Shared domain / API models (household, device registry, calendar, device events, household notifications). | aircon, amx, appliance, blinds, boiler, database, energy, gate, heating, light, media, notification, presence, safety, sauna, shelly-cloud, water, weather | **1.31.0** (HAS-589) |
+| `shelly-client` | Models of what a Shelly answers and publishes, reactive HTTP clients (Gen2+ RPC, Gen1) and the MQTT decoder. | energy, boiler (2.8.0 - its clients switched off in boiler), sauna (2.8.0); aircon, appliance, blinds, gate, heating, light, media, water, weather (2.7.0); shelly-cloud (still on 1.0.0) | **2.8.0** (HAS-568) |
 
-Versions in the services (2026-11-07): `cholewa-commons` 2.0.0 on aircon, api-gateway, appliance, database, energy, gate, heating, light, media, notification, presence, boiler and amx; 1.14.0 on blinds, safety and weather; 1.13.0 on water;
+Versions in the services (2026-11-07): `cholewa-commons` 2.0.0 on aircon, api-gateway, appliance, database, energy, gate, heating, light, media, notification, presence, boiler, amx and sauna; 1.14.0 on blinds, safety and weather; 1.13.0 on water;
 1.7.0 on ai and shelly-cloud.
-`smart-home-sdk` 1.31.0 on boiler and notification; 1.30.0 on energy and aircon; 1.29.0 on gate, media, amx and light; 1.28.0 on heating; 1.26.0 on appliance, database and presence; 1.24.0 on blinds and safety; 1.21.0 on weather; 1.18.0 on water; 1.3.0 on
+`smart-home-sdk` 1.31.0 on boiler, notification and sauna; 1.30.0 on energy and aircon; 1.29.0 on gate, media, amx and light; 1.28.0 on heating; 1.26.0 on appliance, database and presence; 1.24.0 on blinds and safety; 1.21.0 on weather; 1.18.0 on water; 1.3.0 on
 shelly-cloud. Every service takes the latest with its next task (see Toolchain).
 
 `cholewa-commons` and `cholewa-security` are intentionally hosted on the personal
@@ -429,7 +431,7 @@ monitoring through the household notifications.
   Basic, 1 vCPU, 2 GB - 22 before), not for this project alone: `ristretto` (another application of
   the owner, namespace `krisoo`) has a database and a pool of **3** there. Split of this project:
   **heating 2 / database 4 / water 2 / presence 2 / blinds 2 / weather 2 / light 2 / appliance 2 /
-  energy 2 / aircon 2 / gate 2 / safety 2 / media 2 / boiler 2 — 30 allotted**; with ristretto 33 of 47, so 14 free for Flyway, tools and the next services (the
+  energy 2 / aircon 2 / gate 2 / safety 2 / media 2 / boiler 2 / sauna 2 — 32 allotted**; with ristretto 35 of 47, so 12 free for Flyway, tools and the next services (the
   shares can be re-cut now; the service CLAUDE.md files that still say "22" are fixed in passing). It is sized for
   RollingUpdate (the old and the new pod each hold a pool, Flyway adds one): deploy services with
   a database one at a time; raising a pool means redoing the sum; each service pins its size
@@ -472,7 +474,7 @@ monitoring through the household notifications.
 
 - **Target: Java 21, Spring Boot 4.1.x** (`spring-boot-starter-parent`), Maven, groupId
   `cloud.cholewa`. The migration from Java 17 / Boot 4.0.1 is **finished** for every repository
-  (2026-08-13); its chronicle is in `history.md`. Every service is on Boot **4.1.1**, water and weather on **4.1.2**, blinds and safety on **4.1.3**, aircon, amx, api-gateway (with Spring Cloud 2026.0.0), appliance, database, energy, gate, heating, light, media, notification, presence and boiler on **4.2.0**.
+  (2026-08-13); its chronicle is in `history.md`. Every service is on Boot **4.1.1**, water and weather on **4.1.2**, blinds and safety on **4.1.3**, aircon, amx, api-gateway (with Spring Cloud 2026.0.0), appliance, database, energy, gate, heating, light, media, notification, presence, boiler and sauna on **4.2.0**.
 - **Spring Boot and the own libraries follow one rule**: when a newer release exists, the
   repository being worked on moves to it in that task (a no-op bump included); the others follow
   with their next task. A mixed fleet after a release is the expected state, not drift to
@@ -578,7 +580,7 @@ monitoring through the household notifications.
   which writes LF, marked untouched files as changed). Every repository carries `* text=auto eol=lf` with the
   exceptions `*.cmd text eol=crlf` and `*.bat text eol=crlf`; an `.editorconfig` says `end_of_line = lf`; then
   `git add --renormalize .` once. No task of its own: each repository is converted in the PR of its next task (a new
-  one from `new-service` / `new-library` gets it at once). Converted: `web-application` (HAS-580), `smart-home-sdk` (HAS-565), `notification-service` (HAS-566), `energy-service` (HAS-567), `aircon-service` (HAS-587), `shelly-client` (HAS-568), `boiler-service` (HAS-571). Not yet (today 11 services carry only `/mvnw`
+  one from `new-service` / `new-library` gets it at once). Converted: `web-application` (HAS-580), `smart-home-sdk` (HAS-565), `notification-service` (HAS-566), `energy-service` (HAS-567), `aircon-service` (HAS-587), `shelly-client` (HAS-568), `boiler-service` (HAS-571), `sauna-service` (new, HAS-591). Not yet (today 11 services carry only `/mvnw`
   LF and `*.cmd` CRLF, `deployment-tools` and `organization-repository` only `*.sh` LF).
 - **CI/CD** — GitHub Actions in every repo: `CI.yml` (build + tests), `sonar.yml`, and
   `release.yml` (services: Docker image `magikabdul/<repo>` on Docker Hub) or `package.yml`
@@ -587,7 +589,7 @@ monitoring through the household notifications.
   built with `jq` and `curl` — copy it from `smart-home-sdk/.github/workflows/CI.yml`. No task of
   its own: convert a repository in the PR of its next task. Converted: `smart-home-sdk`,
   `database-service`, `api-gateway-service`, `shelly-client`, `amx-service`, `blinds-service`, `weather-service`
-  (new), `heating-service`, `light-service` (new), `boiler-service`, `presence-service`, `water-service`, `notification-service`, `appliance-service` (new), `energy-service` (new), `aircon-service` (new), `gate-service` (new), `safety-service` (new), `media-service` (new); 5 repositories still have the old form.
+  (new), `heating-service`, `light-service` (new), `boiler-service`, `presence-service`, `water-service`, `notification-service`, `appliance-service` (new), `energy-service` (new), `aircon-service` (new), `gate-service` (new), `safety-service` (new), `media-service` (new), `sauna-service` (new); 5 repositories still have the old form.
 
 ## Working rules for Claude
 
