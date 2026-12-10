@@ -5,17 +5,18 @@ reads first. Its own `CLAUDE.md` and README go deeper. Local port 6019.
 
 ## Depends on - read also
 
-- Calls over HTTP: nothing yet. To come (epic HAS-588): the probe of the cabin (registry 138, a Shelly 1 with the add-on,
-  Gen1, `ShellyGen1Client`, HAS-592) and the preheat plug of the vestibule (SAUNA PREHEAT, `ShellyRpcClient`, HAS-595)
+- Calls over HTTP: the probe of the cabin (registry 138, a Shelly 1 with the add-on, Gen1, `ShellyGen1Client`, `GET /status`
+  every 30 s - since 0.2.0, HAS-592). To come (epic HAS-588): the preheat plug of the vestibule (SAUNA PREHEAT, `ShellyRpcClient`, HAS-595)
   on the LAN; `database-service` for the household profiles (HAS-593 / HAS-595); `energy-service` for the load shedding
   (HAS-596); `light-service` for the colours of the lights 127 and 128 under the command source `sauna` (HAS-604,
   HAS-606).
-- Called by: nothing yet. `api-gateway-service` routes `/sauna`, `/sauna/**` from HAS-597, the dashboard reads it from
+- Called by: nothing yet - `GET /home/sauna` and `GET /home/sauna/temperature/history` (0.2.0) are not routed;
+  `api-gateway-service` routes `/sauna`, `/sauna/**` from HAS-597, the dashboard reads it from
   HAS-599; the Gen1 door sensor of the sauna building will call `GET /home/sauna/events/gen1` (HAS-605).
 - Broker: one connection, auto-configured, to `/notification` (user `notification`) for `cholewaNotificationPublisher`
   of `cholewa-commons` - the technical channel and, from HAS-594, the household events `sauna started` / `sauna ready`
   / `sauna heating stalled` (`smart-home-sdk` 1.31.0, worded by notification-service 0.20.0). No `/device` listener.
-- Database: `home-automation-sauna` (since 0.1.0, HAS-591), pool 2, Flyway (`name-sauna` and `flyway-url-sauna` of the
+- Database: `home-automation-sauna` (since 0.1.0, HAS-591; V2 `cabin_temperature` since 0.2.0), pool 2, Flyway (`name-sauna` and `flyway-url-sauna` of the
   secret `database`).
 - **Before a change that touches what crosses these lines, read their files too**: `notification-service.md`,
   `heating-service.md` (the sauna leaves it with HAS-601), `api-gateway-service.md`, `light-service.md`,
@@ -24,11 +25,24 @@ reads first. Its own `CLAUDE.md` and README go deeper. Local port 6019.
 ## What it does
 
 The wood-fired sauna of the house, an isolated function of its own (owner, 2026-12-07; epic HAS-588). Scaffolded in
-HAS-591 from `water-service` (the `new-service` skill), in the shape of `boiler-service` for the broker and the database:
-Actuator only, no endpoint of its own, nothing read, scheduled or published yet. Base path `/home/sauna`.
+HAS-591 from `water-service` (the `new-service` skill), in the shape of `boiler-service` for the broker and the database.
+Base path `/home/sauna`.
+
+- **The cabin probe (0.2.0, HAS-592)**: the DS18B20 read every 30 s (sensor 0 of `ext_temperature`, refused outside
+  -55..125 C); a failed read keeps the last reading. The address `sauna-probe-address` is plain env of the manifest,
+  required. `GET /home/sauna` answers `temperature`, `measuredAt` (left out while unknown) and `stale` (no reading
+  for 3 min or none) from memory.
+- **The history**: `cabin_temperature` gets a row on a change of 0.2 C or every 10 min (after a failed store the next
+  reading whatever it is), retention 365 d deleted nightly at 03:40. `GET /home/sauna/temperature/history?from=&to=`
+  (wall-clock `yyyy-MM-ddTHH:mm:ss`, at most 31 days) answers `bucketSeconds` and `points[{at, avg, min, max}]` -
+  buckets of 60 s up to 12 h, 300 s up to 2 days, 1800 s up to 8 days, 7200 s beyond; 400 `INVALID_RANGE` (code pinned,
+  for the dashboard). `HistoryRange` is a copy of the rules of heating-, water- and weather-service with the 1-min
+  bucket added.
+- **The silence of the probe**: one alert on the technical channel after 10 min of failed passes, one info on its return
+  (a silence whose alert never got through told with the return).
 
 - Spring Boot 4.2.0, Java 21; `cholewa-commons` 2.0.0, `smart-home-sdk` 1.31.0, `shelly-client` 2.8.0 (its three beans
-  registered, none used yet).
+  registered, `ShellyGen1Client` used for the probe).
 - **`Recreate`, never scaled** (`deployment-tools/workshop/sauna-service.yaml`): the open session and the preheat to come
   are the state of one instance.
 - Neither password has a default (`rabbitmq-password`, `database-password` - `cholewa.required-properties`).
@@ -44,3 +58,7 @@ Actuator only, no endpoint of its own, nothing read, scheduled or published yet.
 
 - **0.1.0** (2026-12-09, HAS-591: the scaffold - Actuator only; the database `home-automation-sauna` with an empty V1,
   pool 2; one broker connection to `/notification`; image digest `sha256:d68a2509...`, the pod started cleanly).
+- **0.2.0** (2026-12-10, HAS-592: the cabin probe read every 30 s, its history (V2 `cabin_temperature`, 365 d), `GET
+  /home/sauna` and `GET /home/sauna/temperature/history`, the 10-min silence alert; new env `sauna-probe-address`.
+  Image digest `sha256:2d0cd0df...`; the pod started cleanly, V2 applied, the first reading 0.38 C stored - the same
+  value the probe answered directly).
