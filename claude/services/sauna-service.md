@@ -16,8 +16,8 @@ reads first. Its own `CLAUDE.md` and README go deeper. Local port 6019.
   /home/sauna/session/end` since 0.3.0; the dashboard reads them from HAS-599; the Gen1 door sensor of the sauna building will call `GET /home/sauna/events/gen1` (HAS-605).
 - Broker: one connection, auto-configured, to `/notification` (user `notification`) for `cholewaNotificationPublisher`
   of `cholewa-commons` - the technical channel and, from HAS-594, the household events `sauna started` / `sauna ready`
-  / `sauna heating stalled` (`smart-home-sdk` 1.31.0, worded by notification-service 0.20.0). No `/device` listener.
-- Database: `home-automation-sauna` (since 0.1.0, HAS-591; V2 `cabin_temperature` since 0.2.0, V3 `sauna_session` since 0.3.0), pool 2, Flyway (`name-sauna` and `flyway-url-sauna` of the
+  / `sauna heating stalled` (since 0.4.0; `smart-home-sdk` 1.31.0, worded by notification-service 0.20.0). No `/device` listener.
+- Database: `home-automation-sauna` (since 0.1.0, HAS-591; V2 `cabin_temperature` since 0.2.0, V3 `sauna_session` since 0.3.0, V4 the told flags since 0.4.0), pool 2, Flyway (`name-sauna` and `flyway-url-sauna` of the
   secret `database`).
 - **Before a change that touches what crosses these lines, read their files too**: `notification-service.md`,
   `heating-service.md` (the sauna leaves it with HAS-601), `api-gateway-service.md`, `light-service.md`,
@@ -52,6 +52,15 @@ Base path `/home/sauna`.
   /home/sauna/sessions?from=&to=` (at most 366 days, 400 `INVALID_RANGE`) and `GET /home/sauna/statistics` (per month
   and total). Validated against the recorded cabin history of heating-service (2026-11-02..12-09): exactly the three
   real sessions. The household profiles client is the fourth copy (appliance, gate, media).
+- **The household told (0.4.0, HAS-594)**: `sauna started` at the start, `sauna ready` at the first reading above
+  the threshold, `sauna heating stalled` while heating and not ready with no new maximum for 20 min
+  (`sauna.session.stalled-after`) - category `household`, every member, each once a session, in order and none after
+  one the broker did not confirm. Marked told only on the confirm of the broker (publish cut off after 3 s), in memory
+  and on the row (`told_started` / `told_ready` / `told_stalled`, V4 - ORed, never cleared; the rows before V4 count as
+  told). A restart before the flag is stored tells it again (a duplicate, never a silence). `subject` `Sauna`,
+  `deviceId` 138, `room` `sauna`, `reminder` 0. Nothing is told for the end. Replayed on the recorded cabin: 28.11
+  started, stalled 19:35, ready 20:16; 29.11 and 07.12 started and ready. Accepted (owner, 2026-12-10): after a restart a
+  reopened session never ready counts its stall from its old peak. `HouseholdNotifier` is a copy of heating-service.
 
 - Spring Boot 4.2.0, Java 21; `cholewa-commons` 2.0.0, `smart-home-sdk` 1.31.0, `shelly-client` 2.8.0 (its three beans
   registered, `ShellyGen1Client` used for the probe).
@@ -79,3 +88,8 @@ Base path `/home/sauna`.
   rehearsed on an SSL PostgreSQL (0.2.0 applied V1-V2, the new build V3 as a non-owner, a second start migrated nothing,
   R2DBC over TLSv1.3). Image digest `sha256:2d6001f2...`; the pod started cleanly, V3 applied, the sessions read back
   "none open", the reads answer through the gateway).
+- **0.4.0** (2026-12-10, HAS-594: the household told of a session - `sauna started`, `sauna ready`, `sauna heating
+  stalled`, V4 the told flags on `sauna_session`; new property `sauna.session.stalled-after` (20m), the probe pass
+  bounded at 29 s. V4 rehearsed on an SSL PostgreSQL (0.3.0 applied V1-V3, an open row, the new build V4 as a non-owner
+  - the row read back told). The first release run failed on a 429 of Maven Central, its rerun passed. Image digest
+  `sha256:1ce64527...`; the pod started cleanly, V4 applied, the probe read 1.62 C after the start).
