@@ -10,9 +10,8 @@ reads first. Its own `CLAUDE.md` and README go deeper. Local port 6019.
   on the LAN; `database-service` for the household profiles (HAS-593 / HAS-595); `energy-service` for the load shedding
   (HAS-596); `light-service` for the colours of the lights 127 and 128 under the command source `sauna` (HAS-604,
   HAS-606).
-- Called by: nothing yet - `GET /home/sauna` and `GET /home/sauna/temperature/history` (0.2.0) are not routed;
-  `api-gateway-service` routes `/sauna`, `/sauna/**` from HAS-597, the dashboard reads it from
-  HAS-599; the Gen1 door sensor of the sauna building will call `GET /home/sauna/events/gen1` (HAS-605).
+- Called by: `api-gateway-service` (0.15.0, HAS-597: `/sauna`, `/sauna/**`, every method) - `GET /home/sauna` and
+  `GET /home/sauna/temperature/history` answer through the ingress since 2026-12-10; the dashboard reads them from HAS-599; the Gen1 door sensor of the sauna building will call `GET /home/sauna/events/gen1` (HAS-605).
 - Broker: one connection, auto-configured, to `/notification` (user `notification`) for `cholewaNotificationPublisher`
   of `cholewa-commons` - the technical channel and, from HAS-594, the household events `sauna started` / `sauna ready`
   / `sauna heating stalled` (`smart-home-sdk` 1.31.0, worded by notification-service 0.20.0). No `/device` listener.
