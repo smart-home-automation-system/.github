@@ -10,15 +10,16 @@ reads first. Its own `CLAUDE.md` and README go deeper. Local port 6019.
   member who ends a session by hand - since 0.3.0, HAS-593); the preheat plug of the vestibule (SAUNA PREHEAT, a Plus
   Plug S, `ShellyRpcClient` `Switch.GetStatus` every 30 s and `Switch.Set` with `toggle_after` - since 0.5.0, HAS-595;
   **energy-service is a second writer of that plug**: its load shedding switches it off and back on without a timer).
-  To come (epic HAS-588): `energy-service` for the load shedding (HAS-596); `light-service` for the colours of the lights 127 and 128 under the command source `sauna` (HAS-604,
+  `energy-service` for its load shedding (`GET /home/energy/status`, `shedding.active`, read only when the automation
+  is about to switch the preheat on - since 0.6.0, HAS-596). To come (epic HAS-588): `light-service` for the colours of the lights 127 and 128 under the command source `sauna` (HAS-604,
   HAS-606).
 - Called by: `api-gateway-service` (0.15.0, HAS-597: `/sauna`, `/sauna/**`, every method) - `GET /home/sauna` and
   `GET /home/sauna/temperature/history` answer through the ingress since 2026-12-10, the session reads and `POST
-  /home/sauna/session/end` since 0.3.0, `POST /home/sauna/preheat` since 0.5.0; the dashboard reads them from HAS-599; the Gen1 door sensor of the sauna building will call `GET /home/sauna/events/gen1` (HAS-605).
+  /home/sauna/session/end` since 0.3.0, `POST /home/sauna/preheat` since 0.5.0, `PUT /home/sauna/preheat/automation` since 0.6.0; the dashboard reads them from HAS-599; the Gen1 door sensor of the sauna building will call `GET /home/sauna/events/gen1` (HAS-605).
 - Broker: one connection, auto-configured, to `/notification` (user `notification`) for `cholewaNotificationPublisher`
   of `cholewa-commons` - the technical channel and, from HAS-594, the household events `sauna started` / `sauna ready`
   / `sauna heating stalled` (since 0.4.0; `smart-home-sdk` 1.31.0, worded by notification-service 0.20.0). No `/device` listener.
-- Database: `home-automation-sauna` (since 0.1.0, HAS-591; V2 `cabin_temperature` since 0.2.0, V3 `sauna_session` since 0.3.0, V4 the told flags since 0.4.0, V5 `sauna_preheat` since 0.5.0), pool 2, Flyway (`name-sauna` and `flyway-url-sauna` of the
+- Database: `home-automation-sauna` (since 0.1.0, HAS-591; V2 `cabin_temperature` since 0.2.0, V3 `sauna_session` since 0.3.0, V4 the told flags since 0.4.0, V5 `sauna_preheat` since 0.5.0, V6 `sauna_preheat_automation` since 0.6.0), pool 2, Flyway (`name-sauna` and `flyway-url-sauna` of the
   secret `database`).
 - **Before a change that touches what crosses these lines, read their files too**: `notification-service.md`,
   `heating-service.md` (the sauna leaves it with HAS-601), `api-gateway-service.md`, `light-service.md`,
@@ -72,6 +73,15 @@ Base path `/home/sauna`.
   one open row at most, reason `manual` / `session` (the latter for HAS-596). **The guard** (owner, 2026-12-10): a plug on
   above 100 W with no timer and no preheat open is switched off once and told on the technical channel. Proven
   2026-12-10: the first on through the API put an 8100 s timer on the plug and the preheat into `GET /home/sauna`.
+- **The preheat with the session (0.6.0, HAS-596)**: `PreheatRules` (pure) in every pass of the plug - on at the start
+  of a session and at a reopened one (a preheat of reason `session`; a preheat by hand running is kept), the safety timer
+  renewed every hour, off at the end whatever ended it (the open preheat ends `session`). Never on during the load
+  shedding of energy-service, nor while it does not answer. An unconfirmed command is sent again after 1 min, three sends
+  at most. The switch `PUT /home/sauna/preheat/automation {"enabled"}` (V6, on by default; 400 `INVALID_AUTOMATION`),
+  `preheat.automation {enabled, automatic}` in `GET /home/sauna`. **`sauna.preheat.automatic` is false in the manifest**
+  (env `sauna-preheat-automatic`): the rules decide and log, nothing is sent - **switching it on is an open item of the
+  epic until the camera is moved off the plug** (the off at the end of a session would cut it). Replayed on the recorded
+  sessions: on 28.11 18:32 / off 20:54, 29.11 19:42 / 23:14, 07.12 19:22 / 23:07 (21:20 with the end by hand).
 
 - Spring Boot 4.2.0, Java 21; `cholewa-commons` 2.0.0, `smart-home-sdk` 1.31.0, `shelly-client` 2.9.0 (its three beans
   registered, `ShellyGen1Client` for the probe, `ShellyRpcClient` for the preheat plug).
@@ -109,3 +119,8 @@ Base path `/home/sauna`.
   `shelly-client` 2.9.0. V5 rehearsed on an SSL PostgreSQL (0.4.0 applied V1-V4, the new build V5 as a non-owner, a
   second start read the open preheat back over TLSv1.3). Image digest `sha256:c6202d01...`; the pod started cleanly, V5
   applied, the plug read on at 3 W (the camera); the first on took (timer 8100 s on the plug)).
+- **0.6.0** (2026-12-10, HAS-596: the preheat switched with the session, never on during the load shedding; the switch
+  `PUT /home/sauna/preheat/automation` and `preheat.automation`; V6 `sauna_preheat_automation`; new env
+  `sauna-preheat-automatic` = false (decides and logs only); calls energy-service. V6 rehearsed on an SSL PostgreSQL
+  (0.5.0 applied V1-V5, the new build V6 as a non-owner over TLSv1.3, a second start migrated nothing). Image digest
+  `sha256:8dec9417...`; the pod started cleanly, V6 applied, `preheat.automation` read `enabled: true, automatic: false`).

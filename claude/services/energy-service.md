@@ -6,7 +6,8 @@ on this service, or on a service that talks to it, reads first. Its own `CLAUDE.
 ## Depends on - read also
 
 - Calls over HTTP: `database-service`, `weather-service`.
-- Called by: `api-gateway-service`, `aircon-service` (and the dashboard through the gateway).
+- Called by: `api-gateway-service`, `aircon-service`, `sauna-service` (`GET /home/energy/status`, `shedding` only, since
+  its 0.6.0 - HAS-596) (and the dashboard through the gateway).
 - Broker: consumes `device.prod.energy`; alerts, infos and SMS-marked notices to `/notification`, and since HAS-525 the household category (the load shedding events of `smart-home-sdk` 1.27.0, read by `notification-service` >= 0.16.0 - see `notification-service.md`).
 - **Before a change that touches what crosses these lines, read their files too**: `database-service.md`, `weather-service.md`, `aircon-service.md` - and the contracts in `../organization.md`.
 
