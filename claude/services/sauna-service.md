@@ -6,16 +6,18 @@ reads first. Its own `CLAUDE.md` and README go deeper. Local port 6019.
 ## Depends on - read also
 
 - Calls over HTTP: the probe of the cabin (registry 138, a Shelly 1 with the add-on, Gen1, `ShellyGen1Client`, `GET /status`
-  every 30 s - since 0.2.0, HAS-592). To come (epic HAS-588): the preheat plug of the vestibule (SAUNA PREHEAT, `ShellyRpcClient`, HAS-595)
-  on the LAN; `database-service` for the household profiles (HAS-593 / HAS-595); `energy-service` for the load shedding
+  every 30 s - since 0.2.0, HAS-592); `database-service` for the household profiles (`GET /home/household/profiles`, the
+  member who ends a session by hand - since 0.3.0, HAS-593). To come (epic HAS-588): the preheat plug of the vestibule (SAUNA PREHEAT, `ShellyRpcClient`, HAS-595)
+  on the LAN; `energy-service` for the load shedding
   (HAS-596); `light-service` for the colours of the lights 127 and 128 under the command source `sauna` (HAS-604,
   HAS-606).
 - Called by: `api-gateway-service` (0.15.0, HAS-597: `/sauna`, `/sauna/**`, every method) - `GET /home/sauna` and
-  `GET /home/sauna/temperature/history` answer through the ingress since 2026-12-10; the dashboard reads them from HAS-599; the Gen1 door sensor of the sauna building will call `GET /home/sauna/events/gen1` (HAS-605).
+  `GET /home/sauna/temperature/history` answer through the ingress since 2026-12-10, the session reads and `POST
+  /home/sauna/session/end` since 0.3.0; the dashboard reads them from HAS-599; the Gen1 door sensor of the sauna building will call `GET /home/sauna/events/gen1` (HAS-605).
 - Broker: one connection, auto-configured, to `/notification` (user `notification`) for `cholewaNotificationPublisher`
   of `cholewa-commons` - the technical channel and, from HAS-594, the household events `sauna started` / `sauna ready`
   / `sauna heating stalled` (`smart-home-sdk` 1.31.0, worded by notification-service 0.20.0). No `/device` listener.
-- Database: `home-automation-sauna` (since 0.1.0, HAS-591; V2 `cabin_temperature` since 0.2.0), pool 2, Flyway (`name-sauna` and `flyway-url-sauna` of the
+- Database: `home-automation-sauna` (since 0.1.0, HAS-591; V2 `cabin_temperature` since 0.2.0, V3 `sauna_session` since 0.3.0), pool 2, Flyway (`name-sauna` and `flyway-url-sauna` of the
   secret `database`).
 - **Before a change that touches what crosses these lines, read their files too**: `notification-service.md`,
   `heating-service.md` (the sauna leaves it with HAS-601), `api-gateway-service.md`, `light-service.md`,
@@ -39,6 +41,17 @@ Base path `/home/sauna`.
   bucket added.
 - **The silence of the probe**: one alert on the technical channel after 10 min of failed passes, one info on its return
   (a silence whose alert never got through told with the return).
+- **The sessions (0.3.0, HAS-593)**: decided by `SessionRules` from every accepted reading - start on a rise of 3 C
+  within 10 min (readings since the last end), ready above 65 C, ended after 10 min below 62 C (`cooled`) or, never ready,
+  after 90 min without a new maximum (`abandoned`); an end from outside (`dashboard` now, `lights` / `door` later) closes
+  now, and while the cabin stays at 50 C or more a rise reopens the same row (a cooled session never). One row a session
+  in `sauna_session`, at most one open; memory changes only after a store and is read back from the database after a
+  failed, timed-out or cancelled write. `GET /home/sauna` carries `session` (`state` heating / ready, `startedAt`,
+  `readyAt`, `peak`) while one is open; `POST /home/sauna/session/end?source=dashboard&member=` 202, 409 `NO_SESSION`,
+  400 `UNKNOWN_MEMBER`, 503 `REGISTRY_UNAVAILABLE` (the member checked to exist, never by role); `GET
+  /home/sauna/sessions?from=&to=` (at most 366 days, 400 `INVALID_RANGE`) and `GET /home/sauna/statistics` (per month
+  and total). Validated against the recorded cabin history of heating-service (2026-11-02..12-09): exactly the three
+  real sessions. The household profiles client is the fourth copy (appliance, gate, media).
 
 - Spring Boot 4.2.0, Java 21; `cholewa-commons` 2.0.0, `smart-home-sdk` 1.31.0, `shelly-client` 2.8.0 (its three beans
   registered, `ShellyGen1Client` used for the probe).
@@ -61,3 +74,8 @@ Base path `/home/sauna`.
   /home/sauna` and `GET /home/sauna/temperature/history`, the 10-min silence alert; new env `sauna-probe-address`.
   Image digest `sha256:2d0cd0df...`; the pod started cleanly, V2 applied, the first reading 0.38 C stored - the same
   value the probe answered directly).
+- **0.3.0** (2026-12-10, HAS-593: the sessions - V3 `sauna_session`, the end by hand from the dashboard, the session
+  reads and statistics, the open session in `GET /home/sauna`; calls database-service for the household profiles. V3
+  rehearsed on an SSL PostgreSQL (0.2.0 applied V1-V2, the new build V3 as a non-owner, a second start migrated nothing,
+  R2DBC over TLSv1.3). Image digest `sha256:2d6001f2...`; the pod started cleanly, V3 applied, the sessions read back
+  "none open", the reads answer through the gateway).
