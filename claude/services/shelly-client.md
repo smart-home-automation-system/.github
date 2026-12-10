@@ -9,10 +9,11 @@ Models of what a Shelly answers and publishes, reactive HTTP clients (Gen2+ RPC,
 
 ## Consumers
 
-energy (2.8.0); aircon, blinds, gate, heating, light, water, weather (2.7.0); appliance (2.2.0); boiler (2.1.0 - its clients switched off); shelly-cloud (still on 1.0.0)
+sauna (2.9.0); energy (2.8.0); aircon, blinds, gate, heating, light, water, weather (2.7.0); appliance (2.2.0); boiler (2.1.0 - its clients switched off); shelly-cloud (still on 1.0.0)
 
 ## Releases
 
+- **2.9.0** (2026-12-10, HAS-595: `ShellyRpcClient.switchSet(address, id, on, toggleAfterSeconds)` - `toggle_after` of `Switch.Set`, below 1 s refused without a call; `SwitchStatus.timerStartedAt` / `timerDuration` while a timer runs; additive - for the safety timer of the preheat plug of sauna-service, proven on the plug 2026-12-10)
 - **2.8.0** (2026-12-08, HAS-568: `Gen1DeviceStatus.uptime` - a Gen1 relay reads `source` `input` after a power-on as after its button, so only the uptime tells a restart; Spring Boot BOM 4.2.0; LF line endings)
 - 2.7.0 (HAS-389: `Pm1Status`, `ShellyRpcClient.pm1Status` and the `pm1` topic decoded - the meter of a PM Mini Gen3 (no temperature, no power factor), for the plug of the air conditioner of sanctum, HAS-390
 - 2.6.0, HAS-404: `ShellyGen1Client.relay` with a timer in seconds, for the circulation pump
