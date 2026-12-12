@@ -108,7 +108,7 @@ Base path `/home/sauna`.
   publisher settings, the single `RabbitOperations` and the connection named after the pod.
 - The plan of the epic: the probe and its history (HAS-592), the sessions (HAS-593), the messages (HAS-594), the preheat
   (HAS-595, HAS-596), the gateway route (HAS-597), the dashboard view (HAS-599) and its camera (HAS-598, HAS-600), the
-  sauna out of heating-service (HAS-601), the forecast of "ready at" (HAS-602), the vestibule temperature (HAS-603), the
+  sauna out of heating-service (HAS-601, heating-service 1.25.0, 2026-12-12), the forecast of "ready at" (HAS-602), the vestibule temperature (HAS-603), the
   door sensor (HAS-605), the lights following the cabin (HAS-606).
 
 ## Releases

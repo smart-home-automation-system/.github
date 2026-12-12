@@ -16,6 +16,13 @@ Heating control; watches the temperature sensors (an alert after 24 h of silence
 
 ## Releases
 
+- **1.25.0** (2026-12-12, HAS-601, epic HAS-588: the sauna leaves the service - the room `sauna` gone from `HomeConfig`, so
+  `GET /rooms` lists 14 rooms, `/rooms/sauna` and its history answer 404 `NOT_FOUND_ROOM` and the silence check no
+  longer watches it; the Gen1 poll of the probe (registry 138, `Gen1Thermometers`, `heating.thermometer.gen1-poll` of
+  1.19.0) removed - sauna-service reads it since HAS-592; a thermometer of a room the service does not have is ignored
+  and named once at INFO; the stored sauna rows of `room_temperature` kept, no migration; smart-home-sdk 1.31.0,
+  shelly-client 2.9.0; LF line endings. Deployed 2026-12-12, digest sha256:3a463875 matches Docker Hub, a clean start,
+  no request to the probe from the new pod (Loki); aircon-service and the dashboard unaffected)
 - **1.24.0** (2026-12-01, HAS-547, epic HAS-543: a room opening left open while it is cold outside told to the household -
   every minute the opening sensors of `heating.window.cold-alarm.rooms` (`sanctum`, the door - registry 162, HAS-544): open
   15 min below 15 C outside (a fresh reading of weather-service) is `room opening open cold`, repeated every 30 min up to

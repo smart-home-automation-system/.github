@@ -9,7 +9,7 @@ Models of what a Shelly answers and publishes, reactive HTTP clients (Gen2+ RPC,
 
 ## Consumers
 
-sauna (2.9.0); energy (2.8.0); aircon, blinds, gate, heating, light, water, weather (2.7.0); appliance (2.2.0); boiler (2.1.0 - its clients switched off); shelly-cloud (still on 1.0.0)
+heating, sauna (2.9.0); energy (2.8.0); aircon, blinds, gate, light, water, weather (2.7.0); appliance (2.2.0); boiler (2.1.0 - its clients switched off); shelly-cloud (still on 1.0.0)
 
 ## Releases
 
