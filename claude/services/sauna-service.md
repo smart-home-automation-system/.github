@@ -15,11 +15,13 @@ reads first. Its own `CLAUDE.md` and README go deeper. Local port 6019.
   HAS-606).
 - Called by: `api-gateway-service` (0.15.0, HAS-597: `/sauna`, `/sauna/**`, every method) - `GET /home/sauna` and
   `GET /home/sauna/temperature/history` answer through the ingress since 2026-12-10, the session reads and `POST
-  /home/sauna/session/end` since 0.3.0, `POST /home/sauna/preheat` since 0.5.0, `PUT /home/sauna/preheat/automation` since 0.6.0; the dashboard reads them from HAS-599; the Gen1 door sensor of the sauna building will call `GET /home/sauna/events/gen1` (HAS-605).
+  /home/sauna/session/end` since 0.3.0, `POST /home/sauna/preheat` since 0.5.0, `PUT /home/sauna/preheat/automation` since 0.6.0; the dashboard reads them from HAS-599; the Gen1 door sensor of the sauna building (SAUNA ENTRANCE, not in the
+  registry) calls `GET /home/sauna/events/gen1?event=open|close` through the gateway since 0.7.0 (HAS-605) - the third
+  `GET` with a side effect.
 - Broker: one connection, auto-configured, to `/notification` (user `notification`) for `cholewaNotificationPublisher`
   of `cholewa-commons` - the technical channel and, from HAS-594, the household events `sauna started` / `sauna ready`
   / `sauna heating stalled` (since 0.4.0; `smart-home-sdk` 1.31.0, worded by notification-service 0.20.0). No `/device` listener.
-- Database: `home-automation-sauna` (since 0.1.0, HAS-591; V2 `cabin_temperature` since 0.2.0, V3 `sauna_session` since 0.3.0, V4 the told flags since 0.4.0, V5 `sauna_preheat` since 0.5.0, V6 `sauna_preheat_automation` since 0.6.0), pool 2, Flyway (`name-sauna` and `flyway-url-sauna` of the
+- Database: `home-automation-sauna` (since 0.1.0, HAS-591; V2 `cabin_temperature` since 0.2.0, V3 `sauna_session` since 0.3.0, V4 the told flags since 0.4.0, V5 `sauna_preheat` since 0.5.0, V6 `sauna_preheat_automation` since 0.6.0, V7 `sauna_door_event` since 0.7.0), pool 2, Flyway (`name-sauna` and `flyway-url-sauna` of the
   secret `database`).
 - **Before a change that touches what crosses these lines, read their files too**: `notification-service.md`,
   `heating-service.md` (the sauna leaves it with HAS-601), `api-gateway-service.md`, `light-service.md`,
@@ -45,7 +47,7 @@ Base path `/home/sauna`.
   (a silence whose alert never got through told with the return).
 - **The sessions (0.3.0, HAS-593)**: decided by `SessionRules` from every accepted reading - start on a rise of 3 C
   within 10 min (readings since the last end), ready above 65 C, ended after 10 min below 62 C (`cooled`) or, never ready,
-  after 90 min without a new maximum (`abandoned`); an end from outside (`dashboard` now, `lights` / `door` later) closes
+  after 90 min without a new maximum (`abandoned`); an end from outside (`dashboard`; `lights` later) closes
   now, and while the cabin stays at 50 C or more a rise reopens the same row (a cooled session never). One row a session
   in `sauna_session`, at most one open; memory changes only after a store and is read back from the database after a
   failed, timed-out or cancelled write. `GET /home/sauna` carries `session` (`state` heating / ready, `startedAt`,
@@ -82,6 +84,19 @@ Base path `/home/sauna`.
   (env `sauna-preheat-automatic`): the rules decide and log, nothing is sent - **switching it on is an open item of the
   epic until the camera is moved off the plug** (the off at the end of a session would cut it). Replayed on the recorded
   sessions: on 28.11 18:32 / off 20:54, 29.11 19:42 / 23:14, 07.12 19:22 / 23:07 (21:20 with the end by hand).
+- **The entrance door (0.7.0, HAS-605)**: the Shelly Door/Window 2 of the sauna building calls `GET
+  /home/sauna/events/gen1?event=open|close` (204, 400 for any other event); every report is a row of `sauna_door_event`
+  (V7, the time it arrived and the state) and `door {state, changedAt}` in `GET /home/sauna` (left out until the first
+  report, the last one read back after a start). **End rule (c)**: after ready, a session whose door was heard since its
+  start (or reopening) ends once the door stayed silent for `sauna.session.door-silent` (45 min) with no new maximum -
+  `ended_at` the last report (never before `ready_at`), `ended_by` `door`; the cooling is judged first, a session with no
+  door report is left to it. After a restart the last report counts only when it came after the start and less than 45
+  min ago (a reopened session is not ended again at once). No silence alert - it speaks only on a move. Replayed on 7.12:
+  ended 22:03 with `ended_at` 21:18 (by cooling alone 23:07). **What the sensor sends** (seen 2026-12-12, details in
+  `deployment-tools/scripts/shelly/devices.md`): an open goes to the action of its light level, so `dark_url` and
+  `twilight_url` carry `event=open` too; a quick open and close sends only the close; a close in the same wake as an
+  open comes 11 times about 5 s apart - accepted (owner, 2026-12-12): each is stored and moves `changedAt`, the end of a
+  session moves by under a minute.
 
 - Spring Boot 4.2.0, Java 21; `cholewa-commons` 2.0.0, `smart-home-sdk` 1.31.0, `shelly-client` 2.9.0 (its three beans
   registered, `ShellyGen1Client` for the probe, `ShellyRpcClient` for the preheat plug).
@@ -124,3 +139,9 @@ Base path `/home/sauna`.
   `sauna-preheat-automatic` = false (decides and logs only); calls energy-service. V6 rehearsed on an SSL PostgreSQL
   (0.5.0 applied V1-V5, the new build V6 as a non-owner over TLSv1.3, a second start migrated nothing). Image digest
   `sha256:8dec9417...`; the pod started cleanly, V6 applied, `preheat.automation` read `enabled: true, automatic: false`).
+- **0.7.0** (2026-12-12, HAS-605: the entrance door sensor - `GET /home/sauna/events/gen1`, V7 `sauna_door_event`,
+  `door` in `GET /home/sauna`, the end of a session by the silence of the door; new property
+  `sauna.session.door-silent` (45m), no new env or secret. V7 rehearsed on an SSL PostgreSQL (0.6.0 applied V1-V6, the
+  new build V7 as a non-owner, the door read back after a restart). The first Sonar run failed on a 429 of Maven
+  Central, its rerun passed. Image digest `sha256:66e96421...`; the pod started cleanly, V7 applied; the actions of the
+  sensor set by the shelly-manager session, the first real close at 16:17:44 and open at 16:28:53).
