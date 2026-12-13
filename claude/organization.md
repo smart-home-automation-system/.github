@@ -222,7 +222,8 @@ every consumer:
   `claude/services/web-application.md` - read it before changing an endpoint the dashboard uses. What every backend
   task has to know:
   - **One host for the application and the API**, LAN / VPN only: its Ingress sends `/home` to `api-gateway-service` and
-    everything else to the application - no CORS. **No route of the application may start with `/home`**.
+    everything else to the application - no CORS. **No route of the application may start with `/home` or `/camera`**
+    (`/camera` is the camera relay, External traffic below).
   - **Polling, one call after the other; the answer of a write is never used** - the page reads again. **Missing is
     never read as off**: a field an answer leaves out is shown as unknown - leave it out rather than send a default.
   - **Profiles without login** (`/u/<name>`); role, rooms and permissions come from the household registry. The
@@ -375,6 +376,11 @@ monitoring through the household notifications.
   **prepends** `spring.webflux.base-path` (predicates are written without `/home`, nothing is
   stripped), and `RouteToRequestUrlFilter` merges only scheme, host and port — a target mounted
   elsewhere needs `rewritePath`.
+- **`/camera` on the dashboard host goes to the camera relay, not the gateway** (HAS-610, epic HAS-608): an Ingress of
+  `deployment-tools` (`workshop/camera-relay.yaml`, go2rtc and nginx) serves fixed paths of the four driveway cameras -
+  `/camera/<place>/frame.jpg`, `/live` and `/live-main` (MSE WebSockets, same origin), `/hls/` - and 404 for anything
+  else; a silent camera answers 503 within 4 s. No route of the application may start with `/camera`. The host-less
+  `/camera` of `gate-camera` (the JPEGs of the AMX panels) is a separate contract and stays as it is.
 - **ingress-nginx finishes a request its client gave up on** (`proxy_ignore_client_abort on`, the
   controller ConfigMap in `deployment-tools/k8s/ingress-nginx/`, HAS-269): a Shelly Motion Gen1 closes
   the connection about 1 ms after sending its action URL, and nginx had aborted those requests (499)
