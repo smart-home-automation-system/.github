@@ -253,9 +253,9 @@ The devices on the LAN follow the pattern too; their scripts name private addres
   Reolink gets its own pair (`REOLINK_<PLACE>_...`) and an entry in the script. The script also knows the four
   cameras of the driveway, each with its own pair: `gate` (`REOLINK_GATE_USERNAME` / `REOLINK_GATE_PASSWORD`),
   `garage` (`REOLINK_GARAGE_...`), `front` (`REOLINK_FRONT_...`) and `driveway` (`REOLINK_DRIVEWAY_...`).
-- The view-only accounts of the four driveway cameras (HAS-609): `REOLINK_GATE_VIEWER_USERNAME` /
-  `REOLINK_GATE_VIEWER_PASSWORD`, `REOLINK_GARAGE_VIEWER_...`, `REOLINK_FRONT_VIEWER_...` and
-  `REOLINK_DRIVEWAY_VIEWER_...`, read by `reolink-stream.sh`
+- The view-only accounts of the four driveway cameras (HAS-609) and of the sauna (HAS-598):
+  `REOLINK_GATE_VIEWER_USERNAME` / `REOLINK_GATE_VIEWER_PASSWORD`, `REOLINK_GARAGE_VIEWER_...`, `REOLINK_FRONT_VIEWER_...`,
+  `REOLINK_DRIVEWAY_VIEWER_...` and `REOLINK_SAUNA_VIEWER_...`, read by `reolink-stream.sh`
   (`bash deployment-tools/scripts/reolink-stream.sh <camera> <sub|main>`), which reads one RTSP stream with ffprobe in a
   throwaway container of the go2rtc image and never prints the login. The same accounts go to the Secret `camera-relay`
   of the cluster (HAS-610).
