@@ -35,6 +35,12 @@ outage and 6 per 24 h, an outage ending with a pass that proves the Pro 4. A hel
 Pro 4 says when the cuts are used up. State in memory. **The Deployment runs one replica with `Recreate`** since
 1.6.0: during the rolling update of 1.5.0 two pods drove the same relays for a few seconds.
 
+**The hangs of the Pro 4 stopped with an RC snubber on its output 0** (installed by the owner on 2026-12-02): every hang
+had followed a switch-off of the furnace output while the furnace was enabled and idle. Read on 2026-12-14: no hang and
+no restart in 11.8 days, where one a day was the rate before, so the cut of HAS-560 has had nothing to do since and
+stays as the safety net. A hang seen again is first a question about the snubber. The measurements are in
+`deployment-tools/scripts/shelly/devices.md`.
+
 Since HAS-571 (1.8.0, epic HAS-570) it **tells a burning furnace from an enabled one**: output 0 of the Pro 4PM is the
 enable input of the furnace, which decides itself whether to fire, and its power tells the two apart (about 1.5 W enabled
 and idle, about 12 W burning - the logs of 2026-11-18 - 2026-12-02). The status read it already makes is decoded as
