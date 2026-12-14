@@ -12,7 +12,7 @@ reads first. Its own `CLAUDE.md` and README go deeper. Local port 6019.
   **energy-service is a second writer of that plug**: its load shedding switches it off and back on without a timer).
   `energy-service` for its load shedding (`GET /home/energy/status`, `shedding.active`, read only when the automation
   is about to switch the preheat on - since 0.6.0, HAS-596). `light-service` >= 0.16.0 for the lights 127 (SAUNA MAIN) and 128 (SAUNA COOLING) under the command source `sauna`
-  (`GET /home/light/{id}`, `POST /home/light/{id}/color`, `POST /home/light/{id}?turn=off` - since 0.9.0, HAS-606).
+  (`GET /home/light/{id}`, `POST /home/light/{id}/color`, `POST /home/light/{id}?turn=off` - since 0.9.0, HAS-606; read only when a command is due or every 30 s since 0.9.1).
 - Called by: `api-gateway-service` (0.15.0, HAS-597: `/sauna`, `/sauna/**`, every method) - `GET /home/sauna` and
   `GET /home/sauna/temperature/history` answer through the ingress since 2026-12-10, the session reads and `POST
   /home/sauna/session/end` since 0.3.0, `POST /home/sauna/preheat` since 0.5.0, `PUT /home/sauna/preheat/automation` since 0.6.0; the dashboard reads them from HAS-599; the Gen1 door sensor of the sauna building (SAUNA ENTRANCE, not in the
@@ -104,16 +104,21 @@ Base path `/home/sauna`.
   every reading of the six recorded sessions (28.11, 29.11, 07.12, 10.12, 11.12, 13.12): never more than 5 min off in
   the last 10 min before ready (worst 3.9 min); the table is in the README. The outside temperature is not used - a
   session in a hard frost is added to the fixture when one comes. No new table, property, env or secret.
-- **The lights follow the cabin (0.9.0, HAS-606)**: `LightRules` (pure) and `SaunaLights` (a pass every 30 s and the
-  door). White below 40 C (the cabin 245/255/254, the vestibule 255/255/255 at 100), then 21 hues every 2.5 C from blue
-  (240) to red (0) at 90 C - the cabin at brightness 1, the vestibule at 100; the white channel always 0 (plain RGB
-  strips); a band settles on its second reading. During a session both lights are lit at its start, at a new band and
-  every 20 min (below the auto_off of 1800 s of both RGBW2, which stays the safety); off once at its end. An opening of
-  the door lights them, session or not. A light switched off by someone else is held off until the next opening or
-  until it is switched on again, and never ends the session (the end rule (b) by the lights is not built). All in
-  memory. `sauna.lights.automatic` (env `sauna-lights-automatic`) true from the first rollout (owner, 2026-12-14). The
-  Shelly cloud scenes (six colours, LIGHT ON, LIGHT COOLING) were disabled, not deleted, before the rollout
-  (`deployment-tools/scripts/shelly/devices.md`). No migration, no secret.
+- **The lights follow the cabin (0.9.0, reworked in 0.9.1, HAS-606)**: `LightRules` (pure) and `SaunaLights` (a pass for
+  every reading of the probe, a pass every 30 s as the backstop, and the door). The probe is read every 5 s since 0.9.1;
+  the history and the sessions still take a reading every 30 s. White below 40 C (255/255/255 in both at 100 since
+  0.9.1), then 41 hues every 1 C from blue (240) to red (0) at 80 C - the cabin at brightness 1, the vestibule at 100;
+  the white channel always 0 (plain RGB strips); a new band once a reading is 0.5 C past an edge of the band shown.
+  During a session both lights are lit at its start, at a new band and every 20 min (below the auto_off of 1800 s of
+  both RGBW2, which stays the safety); while a session is open the lights are read from light-service when a command is
+  due or every 30 s. Off once at its end - but not at an end by the door (owner, 2026-12-14: the door rule cannot tell
+  an empty sauna from people sitting quietly; the auto_off ends the lights). An opening of the door lights them, session
+  or not. A light switched off by someone else is held off until the next opening or until it is switched on again, and
+  never ends the session (the end rule (b) by the lights is not built). All in memory. `sauna.lights.automatic` (env
+  `sauna-lights-automatic`) true from the first rollout (owner, 2026-12-14). Both RGBW2 fade over 500 ms (their
+  `transition`, set by the shelly-manager session on 2026-12-14, 3000 before). The Shelly cloud scenes (six colours,
+  LIGHT ON, LIGHT COOLING) were disabled, not deleted, before the rollout (`deployment-tools/scripts/shelly/devices.md`).
+  No migration, no secret.
 
 - Spring Boot 4.2.0, Java 21; `cholewa-commons` 2.0.0, `smart-home-sdk` 1.31.0, `shelly-client` 2.9.0 (its three beans
   registered, `ShellyGen1Client` for the probe, `ShellyRpcClient` for the preheat plug).
@@ -171,3 +176,7 @@ Base path `/home/sauna`.
   eight cloud scenes disabled by the shelly-manager session at 16:31 UTC, read back disabled. Image digest
   `sha256:7428134b...`; the pod started cleanly, the cabin read -0.62 C, no session open - the lights wait for the
   next real session).
+- **0.9.1** (2026-12-14, HAS-606, after the first real session with the lights: the colours lagged 30-60 s and skipped
+  bands. The probe read every 5 s, every reading to the lights at once past a hysteresis of 0.5 C, 41 hues every 1 C
+  from 40 to 80 C, white 255/255/255; an end by the door switches no light off; no migration, no new env or secret.
+  Image digest `sha256:03064b51...`; the pod started cleanly, the probe read every ~5 s).
