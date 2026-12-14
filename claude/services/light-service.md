@@ -6,9 +6,10 @@ on this service, or on a service that talks to it, reads first. Its own `CLAUDE.
 ## Depends on - read also
 
 - Calls over HTTP: `database-service`, `amx-service`, `presence-service`.
-- Called by: `api-gateway-service`, `water-service`, `safety-service` (and the dashboard through the gateway).
+- Called by: `api-gateway-service`, `water-service`, `safety-service`, `sauna-service` (the lights 127 and 128, `source=sauna`,
+  since sauna-service 0.9.0, HAS-606) (and the dashboard through the gateway).
 - Broker: consumes `device.prod.light` (the Eaton events of amx-service among them); alerts to `/notification`.
-- **Before a change that touches what crosses these lines, read their files too**: `database-service.md`, `amx-service.md`, `presence-service.md`, `water-service.md`, `safety-service.md` - and the contracts in `../organization.md`.
+- **Before a change that touches what crosses these lines, read their files too**: `database-service.md`, `amx-service.md`, `presence-service.md`, `water-service.md`, `safety-service.md`, `sauna-service.md` - and the contracts in `../organization.md`.
 
 ## What it does
 
