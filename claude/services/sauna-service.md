@@ -97,6 +97,13 @@ Base path `/home/sauna`.
   `twilight_url` carry `event=open` too; a quick open and close sends only the close; a close in the same wake as an
   open comes 11 times about 5 s apart - accepted (owner, 2026-12-12): each is stored and moves `changedAt`, the end of a
   session moves by under a minute.
+- **The forecast of "ready at" (0.8.0, HAS-602)**: `session.readyForecastAt` in `GET /home/sauna` - the rise from the
+  last reading at or before 5 min ago to the last one carried on to 65 C; only for a heating session, the cabin at 20 C
+  or more, no reading of the window below the one before it, at least 1 C a minute, and never while the cabin is
+  stale (left out otherwise). The numbers are constants tuned on the recorded sessions, not properties. Replayed on
+  every reading of the six recorded sessions (28.11, 29.11, 07.12, 10.12, 11.12, 13.12): never more than 5 min off in
+  the last 10 min before ready (worst 3.9 min); the table is in the README. The outside temperature is not used - a
+  session in a hard frost is added to the fixture when one comes. No new table, property, env or secret.
 
 - Spring Boot 4.2.0, Java 21; `cholewa-commons` 2.0.0, `smart-home-sdk` 1.31.0, `shelly-client` 2.9.0 (its three beans
   registered, `ShellyGen1Client` for the probe, `ShellyRpcClient` for the preheat plug).
@@ -145,3 +152,7 @@ Base path `/home/sauna`.
   new build V7 as a non-owner, the door read back after a restart). The first Sonar run failed on a 429 of Maven
   Central, its rerun passed. Image digest `sha256:66e96421...`; the pod started cleanly, V7 applied; the actions of the
   sensor set by the shelly-manager session, the first real close at 16:17:44 and open at 16:28:53).
+- **0.8.0** (2026-12-14, HAS-602: the forecast of "ready at" - `session.readyForecastAt` in `GET /home/sauna`; no
+  migration, no new property, env or secret. Image digest `sha256:e1cb1b88...`; the pod started cleanly, the sessions
+  read back "none open", the cabin read 0.88 C and the plug on at 3.2 W after the start; the forecast itself waits for
+  the next real session).
