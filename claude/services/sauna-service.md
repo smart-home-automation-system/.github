@@ -12,7 +12,9 @@ reads first. Its own `CLAUDE.md` and README go deeper. Local port 6019.
   **energy-service is a second writer of that plug**: its load shedding switches it off and back on without a timer).
   `energy-service` for its load shedding (`GET /home/energy/status`, `shedding.active`, read only when the automation
   is about to switch the preheat on - since 0.6.0, HAS-596). `light-service` >= 0.16.0 for the lights 127 (SAUNA MAIN) and 128 (SAUNA COOLING) under the command source `sauna`
-  (`GET /home/light/{id}`, `POST /home/light/{id}/color`, `POST /home/light/{id}?turn=off` - since 0.9.0, HAS-606; read only when a command is due or every 30 s since 0.9.1).
+  (`GET /home/light/{id}`, `POST /home/light/{id}/color`, `POST /home/light/{id}?turn=off` - since 0.9.0, HAS-606; read only when a command is due or every 30 s since 0.9.1). The BTHome gateway SANCTUM BOOK (a 1PM Gen3) for the
+  vestibule thermometer (a BLU H&T, registry 165): `Shelly.GetComponents` page by page every minute - since 0.10.0,
+  HAS-603; env `sauna-vestibule-gateway-address` and `sauna-vestibule-sensor` (its Bluetooth address), both required.
 - Called by: `api-gateway-service` (0.15.0, HAS-597: `/sauna`, `/sauna/**`, every method) - `GET /home/sauna` and
   `GET /home/sauna/temperature/history` answer through the ingress since 2026-12-10, the session reads and `POST
   /home/sauna/session/end` since 0.3.0, `POST /home/sauna/preheat` since 0.5.0, `PUT /home/sauna/preheat/automation` since 0.6.0; the dashboard reads them from HAS-599; the Gen1 door sensor of the sauna building (SAUNA ENTRANCE, not in the
@@ -21,7 +23,7 @@ reads first. Its own `CLAUDE.md` and README go deeper. Local port 6019.
 - Broker: one connection, auto-configured, to `/notification` (user `notification`) for `cholewaNotificationPublisher`
   of `cholewa-commons` - the technical channel and, from HAS-594, the household events `sauna started` / `sauna ready`
   / `sauna heating stalled` (since 0.4.0; `smart-home-sdk` 1.31.0, worded by notification-service 0.20.0). No `/device` listener.
-- Database: `home-automation-sauna` (since 0.1.0, HAS-591; V2 `cabin_temperature` since 0.2.0, V3 `sauna_session` since 0.3.0, V4 the told flags since 0.4.0, V5 `sauna_preheat` since 0.5.0, V6 `sauna_preheat_automation` since 0.6.0, V7 `sauna_door_event` since 0.7.0), pool 2, Flyway (`name-sauna` and `flyway-url-sauna` of the
+- Database: `home-automation-sauna` (since 0.1.0, HAS-591; V2 `cabin_temperature` since 0.2.0, V3 `sauna_session` since 0.3.0, V4 the told flags since 0.4.0, V5 `sauna_preheat` since 0.5.0, V6 `sauna_preheat_automation` since 0.6.0, V7 `sauna_door_event` since 0.7.0, V8 `vestibule_temperature` since 0.10.0), pool 2, Flyway (`name-sauna` and `flyway-url-sauna` of the
   secret `database`).
 - **Before a change that touches what crosses these lines, read their files too**: `notification-service.md`,
   `heating-service.md` (the sauna leaves it with HAS-601), `api-gateway-service.md`, `light-service.md`,
@@ -105,6 +107,13 @@ Base path `/home/sauna`.
   every reading of the six recorded sessions (28.11, 29.11, 07.12, 10.12, 11.12, 13.12): never more than 5 min off in
   the last 10 min before ready (worst 3.9 min); the table is in the README. The outside temperature is not used - a
   session in a hard frost is added to the fixture when one comes. No new table, property, env or secret.
+- **The vestibule thermometer (0.10.0, HAS-603)**: the `bthomesensor` of the gateway whose `addr` is the sensor and
+  `obj_id` 0x45 (never its component id, which a new add changes), its `value` and `last_updated_ts` (when the gateway
+  heard the packet, never later than the read); a reading not newer than the last is not taken again. `vestibule
+  {temperature, measuredAt, stale}` in `GET /home/sauna` (left out until the first reading, `stale` after 5 min) and
+  `vestibule_temperature` (V8, the rules of `cabin_temperature`), `GET /home/sauna/vestibule/temperature/history`
+  as the history of the cabin. A failed read keeps the last reading (WARN once, INFO on the return); **no silence
+  alert, nothing acts on it** - the fan heater has its own thermostat, the preheat rule does not use it.
 - **The lights follow the cabin (0.9.0, reworked in 0.9.1, HAS-606)**: `LightRules` (pure) and `SaunaLights` (a pass for
   every reading of the probe, a pass every 30 s as the backstop, and the door). The probe is read every 5 s since 0.9.1;
   the history and the sessions still take a reading every 30 s. White below 40 C (255/255/255 in both at 100 since
@@ -188,3 +197,9 @@ Base path `/home/sauna`.
   The flag rolled out on the 0.9.1 image (`sha256:03064b51...`); 0.9.2 image digest `sha256:9ee1e537...`, the pod
   started cleanly, the probe and the plug read, `preheat.automation` `enabled: true, automatic: true`. The first real
   session with the automation is left to observation).
+- **0.10.0** (2026-12-21, HAS-603: the vestibule thermometer - `vestibule` in `GET /home/sauna`, V8
+  `vestibule_temperature`, `GET /home/sauna/vestibule/temperature/history`; new env `sauna-vestibule-gateway-address`
+  and `sauna-vestibule-sensor`, no secret. The BLU H&T adopted on SANCTUM BOOK the same day (registry 165). V8
+  rehearsed on an SSL PostgreSQL (0.9.2 applied V1-V7, the new build V8). One Sonar issue (S1845, a constant named
+  like a method) fixed on the PR. Image digest `sha256:d7386714...`; the pod started cleanly, V8 applied, the reading
+  9.8 C heard at 11:25:32 matched the gateway, the first history row stored; the dashboard 0.82.0 shows it).
