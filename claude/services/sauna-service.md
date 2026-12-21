@@ -69,8 +69,8 @@ Base path `/home/sauna`.
   plug did not answer or its reading is older than 2 min, never off -, `on`, `power`, `safetyOffAt`, and for an open
   preheat `since`, `reason`, `endsAt`); `POST /home/sauna/preheat?state=on|off&source=dashboard&member=` 202, sent once,
   one at a time, 503 `PREHEAT_UNREACHABLE`, 400 `INVALID_STATE`, the member codes of the end of a session. **Every on
-  carries `toggle_after` 2 h 15 min** (`sauna.preheat.safety-off`) kept by the plug - the device-wide `auto_off` would
-  cut the camera the plug feeds; a preheat by hand ends after 2 h (`sauna.preheat.without-session`) while no session is
+  carries `toggle_after` 2 h 15 min** (`sauna.preheat.safety-off`) kept by the plug - the device-wide `auto_off` stays
+  false; a preheat by hand ends after 2 h (`sauna.preheat.without-session`) while no session is
   open, a second on renews the timer and keeps the start; a plug seen off does not end it. `sauna_preheat` (V5) holds
   one open row at most, reason `manual` / `session` (the latter for HAS-596). **The guard** (owner, 2026-12-10): a plug on
   above 100 W with no timer and no preheat open is switched off once and told on the technical channel. Proven
@@ -80,9 +80,10 @@ Base path `/home/sauna`.
   renewed every hour, off at the end whatever ended it (the open preheat ends `session`). Never on during the load
   shedding of energy-service, nor while it does not answer. An unconfirmed command is sent again after 1 min, three sends
   at most. The switch `PUT /home/sauna/preheat/automation {"enabled"}` (V6, on by default; 400 `INVALID_AUTOMATION`),
-  `preheat.automation {enabled, automatic}` in `GET /home/sauna`. **`sauna.preheat.automatic` is false in the manifest**
-  (env `sauna-preheat-automatic`): the rules decide and log, nothing is sent - **switching it on is an open item of the
-  epic until the camera is moved off the plug** (the off at the end of a session would cut it). Replayed on the recorded
+  `preheat.automation {enabled, automatic}` in `GET /home/sauna`. **`sauna.preheat.automatic`** (env
+  `sauna-preheat-automatic`) gates the sending: false, the rules decide and log only. **True in the manifest since HAS-613**
+  (2026-12-20, no new image): the owner moved the sauna camera off the plug to a socket of its own, so the plug feeds only
+  the fan heater (idle 0 W with the heater off, about 1.85-1.94 kW running - the camera had drawn a steady 3.1 W). Replayed on the recorded
   sessions: on 28.11 18:32 / off 20:54, 29.11 19:42 / 23:14, 07.12 19:22 / 23:07 (21:20 with the end by hand).
 - **The entrance door (0.7.0, HAS-605)**: the Shelly Door/Window 2 of the sauna building calls `GET
   /home/sauna/events/gen1?event=open|close` (204, 400 for any other event); every report is a row of `sauna_door_event`
@@ -120,7 +121,7 @@ Base path `/home/sauna`.
   LIGHT ON, LIGHT COOLING) were disabled, not deleted, before the rollout (`deployment-tools/scripts/shelly/devices.md`).
   No migration, no secret.
 
-- Spring Boot 4.2.0, Java 21; `cholewa-commons` 2.0.0, `smart-home-sdk` 1.31.0, `shelly-client` 2.9.0 (its three beans
+- Spring Boot 4.2.1 (since HAS-613), Java 21; `cholewa-commons` 2.0.0, `smart-home-sdk` 1.31.0, `shelly-client` 2.9.0 (its three beans
   registered, `ShellyGen1Client` for the probe, `ShellyRpcClient` for the preheat plug).
 - **`Recreate`, never scaled** (`deployment-tools/workshop/sauna-service.yaml`): the open session and the preheat to come
   are the state of one instance.
@@ -180,3 +181,10 @@ Base path `/home/sauna`.
   bands. The probe read every 5 s, every reading to the lights at once past a hysteresis of 0.5 C, 41 hues every 1 C
   from 40 to 80 C, white 255/255/255; an end by the door switches no light off; no migration, no new env or secret.
   Image digest `sha256:03064b51...`; the pod started cleanly, the probe read every ~5 s).
+- **0.9.2** (2026-12-21, HAS-613: Spring Boot 4.2.1, the comments and docs of the preheat no longer assume the camera
+  on the plug - no change of behaviour, no migration, no new env or secret. On 2026-12-20, before the release, the
+  manifest alone set `sauna-preheat-automatic` true, so the preheat follows the session. Before it the plug was read at a steady 3.1 W with the camera until 2026-12-19, 0 W on and idle after the
+  move, 1850-1940 W with the fan heater 18:57-19:19; the guard cut that heater twice, switched on in the Shelly app.
+  The flag rolled out on the 0.9.1 image (`sha256:03064b51...`); 0.9.2 image digest `sha256:9ee1e537...`, the pod
+  started cleanly, the probe and the plug read, `preheat.automation` `enabled: true, automatic: true`. The first real
+  session with the automation is left to observation).
