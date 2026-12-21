@@ -16,7 +16,8 @@ Hot water: reads a Shelly Uni every 3 min, keeps the flag `boiler-service` polls
 
 ## Releases
 
-- **0.19.0** (2026-11-09, HAS-401: the live flow of the softener - PUT / DELETE /softener/live
+- **0.20.0** (2026-12-21, HAS-618: the pressure history of the water valve - the pressure of every report of `number:201` gathered by the minute (min, max, average, samples) and stored in `water_pressure_reading` (Flyway V11), deleted with `water.meter.retention`; `GET /pressure/history?from=&to=` in bar, buckets of `SoftenerRange` (5 min to 1 day, at most 366 days); the softener and the pressure histories share one `OneAtATime`. Catch-up: Boot 4.2.1, cholewa-commons 2.0.0, smart-home-sdk 1.31.0, shelly-client 2.9.0, LF line endings)
+- 0.19.0, HAS-401: the live flow of the softener - PUT / DELETE /softener/live
 - 0.18.0, HAS-400: a regeneration on demand - POST / DELETE /softener/regeneration, a scheduled regeneration no longer taken for a running one
 - 0.17.0, HAS-399: the alerts of the softener on Discord, GET /softener/alerts, its regeneration no longer raises the flow alarms
 - 0.16.0, HAS-398: the history, the days and the regenerations of the softener
