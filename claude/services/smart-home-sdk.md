@@ -5,15 +5,16 @@ stays in `organization.md` ("Shared libraries"); its own `CLAUDE.md` and README 
 
 ## Purpose
 
-Shared domain / API models (household, device registry, calendar, device events)
+Shared domain / API models (household, device registry, calendar, device events, waste collections)
 
 ## Consumers
 
-aircon, amx, appliance, blinds, boiler, database, energy, gate, heating, light, notification, presence, safety, shelly-cloud, water, weather
+aircon, amx, appliance, blinds, boiler, database, energy, gate, heating, light, media, notification, presence, safety, sauna, shelly-cloud, water, weather
 
 ## Releases
 
-- **1.31.0** (HAS-589: the household events of the sauna - `sauna started`, `sauna ready` and `sauna heating stalled`, information of sauna-service told once a session, epic HAS-588; no new field (`subject` `Sauna`, `deviceId` the probe of the cabin, still required by the owner 2026-12-09, `room` `sauna`, `temperature` the cabin); the upper bound of `temperature` widened from 60 to 150; notification-service (HAS-590) reads them before sauna-service publishes them; released 2026-12-09, on GitHub Packages)
+- **1.32.0** (HAS-623: the waste collection models - `WasteFraction` (mixed, selective, bio, bulky, textiles, christmas trees), the written day `WasteCollectionEntry` (`date`, `fractions` 1-6) and the served day `WasteCollection` with the optional server marks `putOutAt`, `putOutBy`, `advanceRemindedAt`, `eveningRemindedAt`, epic HAS-622; new types only, no consumer moves; database-service (HAS-624, HAS-625), notification-service (HAS-626) and the dashboard (HAS-627) take it with their tasks; PR #42, released 2026-12-22, on GitHub Packages)
+- 1.31.0 (HAS-589: the household events of the sauna - `sauna started`, `sauna ready` and `sauna heating stalled`, information of sauna-service told once a session, epic HAS-588; no new field (`subject` `Sauna`, `deviceId` the probe of the cabin, still required by the owner 2026-12-09, `room` `sauna`, `temperature` the cabin); the upper bound of `temperature` widened from 60 to 150; notification-service (HAS-590) reads them before sauna-service publishes them; released 2026-12-09, on GitHub Packages)
 - 1.30.0 (HAS-565: the household event of a load cut after its work - `load shedding device cut`, epic HAS-520; no new field (`subject` the SOLAX, `devices`, `reminder` 0); the repository LF since (`.gitattributes`, formatter and import sorter `lineEnding` LF); notification-service (HAS-566) reads it before energy-service publishes it (HAS-567))
 - 1.29.0 (HAS-550: the household events of the driveway gate left open - `driveway gate open long` (the one alarm, whoever is or is not at home) and `driveway gate closed` (its end, `reminder` 0), epic HAS-548; no new field; the description of `openingSensors` no longer calls the gate without sensors the driveway gate - gate-service decides which gate it is; notification-service (HAS-551) reads them before gate-service publishes them (HAS-552..554))
 - 1.28.0 (HAS-545: the household events of a room opening left open in the cold - `room opening open cold` (an alarm) and `room opening closed` (its end, `reminder` 0), epic HAS-543; no new field; notification-service (HAS-546) reads them before heating-service publishes them (HAS-547))

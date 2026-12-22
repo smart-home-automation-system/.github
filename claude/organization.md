@@ -79,7 +79,7 @@ Do not confuse `api-gateway-service` (HTTP edge) with `amx-service` (AMX hardwar
 |---|---|---|---|
 | `cholewa-commons` | Common utilities: the error contract, the pooled R2DBC factory, English validation messages, the RabbitMQ connection name, `NotificationPublisher`, the required properties, `DomainExceptionProcessor`, Logbook in the reactive chain, the scheduler pool and `ScheduledPass`. | ai, aircon, amx, api-gateway, appliance, blinds, boiler, database, energy, gate, heating, light, media, notification, presence, safety, sauna, shelly-cloud, water, weather | **2.0.0** (HAS-494) |
 | `cholewa-security` | Security / auth. | none yet — kept for possible future auth in `api-gateway-service` | **1.0.0** |
-| `smart-home-sdk` | Shared domain / API models (household, device registry, calendar, device events, household notifications). | aircon, amx, appliance, blinds, boiler, database, energy, gate, heating, light, media, notification, presence, safety, sauna, shelly-cloud, water, weather | **1.31.0** (HAS-589) |
+| `smart-home-sdk` | Shared domain / API models (household, device registry, calendar, device events, household notifications, waste collections). | aircon, amx, appliance, blinds, boiler, database, energy, gate, heating, light, media, notification, presence, safety, sauna, shelly-cloud, water, weather | **1.32.0** (HAS-623) |
 | `shelly-client` | Models of what a Shelly answers and publishes, reactive HTTP clients (Gen2+ RPC, Gen1) and the MQTT decoder. | sauna, light, heating, blinds, water (2.9.0); energy, boiler (2.8.0 - its clients switched off in boiler); aircon, appliance, gate, media, weather (2.7.0); shelly-cloud (still on 1.0.0) | **2.9.0** (HAS-595) |
 
 Versions in the services (2026-11-07): `cholewa-commons` 2.0.0 on aircon, api-gateway, appliance, database, energy, gate, heating, light, media, notification, presence, boiler, amx, sauna, blinds and water; 1.14.0 on safety and weather;
@@ -175,6 +175,13 @@ every consumer:
   `temperature` the cabin at the event - **its upper bound widened from 60 to 150**, so an older reader that validates
   refuses a hot cabin. notification-service (HAS-590) reads the events before sauna-service publishes them; energy (a
   `default`), heating and gate (no `switch` over the event) are not affected.
+  **The waste collections (1.32.0, HAS-623, epic HAS-622)**: `WasteFraction` (`mixed`, `selective` - paper, glass, metals
+  and plastics as one fraction - `bio`, `bulky`, `textiles`, `christmas trees`), the written day `WasteCollectionEntry`
+  (`date`, `fractions` 1-6, a list) and the served day `WasteCollection` (the same plus the optional server marks
+  `putOutAt`, `putOutBy`, `advanceRemindedAt`, `eveningRemindedAt`, no defaults - a missing mark is unknown). New types
+  only, so no consumer moves for them; database-service (HAS-624, HAS-625), notification-service (HAS-626) and the
+  dashboard (HAS-627) take 1.32.0 with their tasks, and a new fraction later is read by all three before a day is stored
+  with it.
 - **`shelly-client` 2.0.0** registers three beans in every WebFlux application that bumps it
   (`ShellyRpcClient`, `ShellyGen1Client`, `ShellyMqttDecoder`; `shelly.client.enabled: false`
   keeps them out). States are text, not enums; what a device did not send is `null`; nothing
