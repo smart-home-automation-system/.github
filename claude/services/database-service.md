@@ -36,11 +36,14 @@ since 0.27.0 the `openingSensors` of a `gate` (HAS-471, V26 - the check of V16 k
 
 since 0.28.0 the kinds `smoke detector`, `co detector` and `heat detector` (HAS-457, `XsenseBinding`, vendor `xsense`, V27 - one detector per pair of the base station and its id) - 0.27.x cannot read a stored detector, no rollback below 0.28.0; the dashboard knows them since 0.58.0 (HAS-458); the eleven smoke detectors registered on 2026-11-20 (ids 150-160, `deployment-tools/scripts/xsense/devices.md`);
 
+since 0.30.0 the waste collection schedule of the house (HAS-624, epic HAS-622, SDK 1.32.0): `waste_collections` (V28, one row per collection day, the date the key, the fractions `TEXT[]` of the constant names), `GET /household/waste/collections?from=&to=` (both optional, the default the current year of the house - `household.waste.zone: Europe/Warsaw`), `PUT /household/waste/schedule/{year}` (the year replaced in one statement, days that stay keep their row), `PUT` / `DELETE /household/waste/collections/{date}` (the body `{fractions}`, a record of this service) - below the routed `/household`, no gateway release; `INVALID_WASTE_SCHEDULE`, `NOT_FOUND_WASTE_COLLECTION`. Read by notification-service (HAS-626) and the dashboard (HAS-627, HAS-628), written by the waste-schedule skill (HAS-629); the marks of a day come with HAS-625;
+
 since 0.22.0 the household requests (HAS-409, epic HAS-407, `MemberRequest` of SDK 1.17.0): `member_requests` (V21, by `member_id`), `GET` / `POST /household/member/{name}/requests`, `PUT .../{id}/done?member=`, `DELETE .../{id}`, and for notification-service `GET /household/requests?pending=true` and `PUT /household/requests/sent` - below the routed `/household`, so reachable through the gateway; `INVALID_REQUEST`, `NOT_FOUND_REQUEST`; the done ones older than 30 days deleted with the next write
 
 ## Releases
 
-- **0.29.0** (2026-11-26, HAS-510: the permission `amplifier_unlock` accepted and answered, SDK 1.26.0, no migration - `permissions` is `TEXT[]` of the constant names; Spring Boot 4.2.0, cholewa-commons 2.0.0 - a no-op without a broker; granted to nobody yet, epic HAS-508)
+- **0.30.0** (2026-12-22, HAS-624: the waste collection schedule, V28, SDK 1.32.0, Spring Boot 4.2.1; LF line endings; rehearsed on a throwaway PostgreSQL with 0.29.0 before and after the new build, a year of 2099 written, changed and removed through the gateway after the deploy)
+- 0.29.0 (2026-11-26, HAS-510: the permission `amplifier_unlock` accepted and answered, SDK 1.26.0, no migration - `permissions` is `TEXT[]` of the constant names; Spring Boot 4.2.0, cholewa-commons 2.0.0 - a no-op without a broker; granted to nobody yet, epic HAS-508)
 - 0.28.0 (2026-11-19, HAS-457: the fire detectors in the registry, V27, SDK 1.24.0
 - 0.27.0, 2026-11-18, HAS-471: the opening sensors of a gate, V26, SDK 1.23.0
 - 0.26.0, 2026-11-17, HAS-445: the intercom and the gate in the registry, V25, SDK 1.22.0
