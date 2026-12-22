@@ -452,6 +452,12 @@ monitoring through the household notifications.
 - The pool comes from `cholewa-commons` (`database.*`); it validates on acquire (bound 2 s, keep
   it well below `max-acquire-time`), caps the life at 30 min and recovers gradually. Drop
   `@EnableR2dbcRepositories` when adopting it (a `@WebFluxTest` slice would build repositories).
+- **Every pod with a database pool shortens the kernel TCP keepalive** (HAS-621): the pod template
+  carries `securityContext.sysctls` `net.ipv4.tcp_keepalive_time=60`, `tcp_keepalive_intvl=10`,
+  `tcp_keepalive_probes=3` (safe, namespaced sysctls since Kubernetes 1.29 - no kubelet change), so a
+  connection a WAN failover left dead without a RST is dropped after about 90 s instead of the 2 h 11 min
+  of the kernel default (2026-12-22: heating and presence had no database from 02:10 to 04:02). The limit
+  in `cholewa-commons` was declined (owner, 2026-12-22); a new service with a database gets the block.
 - Before a prefetch, a timeout or a pool size is tied to another number, check what an
   in-flight message actually holds and what a timeout cancels (HAS-169, HAS-128): each device
   call gets its own `onErrorResume`, or one slow relay cancels the rest of the pass — the
