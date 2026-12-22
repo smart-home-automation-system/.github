@@ -87,6 +87,11 @@ moves into that repository's `CLAUDE.md` with its next task and is then removed 
 - **When nothing of the task is left to do or to wait for**, the task session tells the owner so and asks whether it may
   be archived. Before it is archived, the outcome is reported back to the main session (`SendMessage`), and the next
   task is chosen there.
+- **The feature session plans and never implements** (owner, 2026-12-22): the session titled "Nowe funkcjonalności" is
+  where a new idea is discussed, turned into Jira tasks (`jira-backlog`) and placed in the backlog or in the active
+  sprint - and that is the end of its work. It never asks whether to start the implementation of a task and never
+  offers a session for one; the next task is chosen in the main session. It is never archived: once an idea is placed,
+  the session is cleared and waits for the next one.
 
 ## The workspace and this machine
 
