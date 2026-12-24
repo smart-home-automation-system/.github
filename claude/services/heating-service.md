@@ -16,6 +16,15 @@ Heating control; watches the temperature sensors (an alert after 24 h of silence
 
 ## Releases
 
+- **1.26.0** (2026-12-24, HAS-637, epic HAS-630: `window` of `GET /rooms` and `/rooms/{name}` gains `openings` - one entry per
+  switched-on opening sensor of the room, by registry id: `{"deviceId": 67, "name": "Cinema window left", "state": "closed",
+  "since": "2026-11-10T14:48:26"}`; `state` open / closed / unknown (never reported, its gateway silent for 30 min, or not
+  confirmed yet after a restart). `since`: open - since when it is open; closed - when its gateway last heard "closed" (a
+  repeated "closed" moves it); left out while unknown and for a closed one without a time. A room without a sensor has no
+  `openings` (loft, bathroom down). The contract of weather-service (HAS-638, HAS-639); `state`, `openSince`, `hold` and the
+  heating unchanged - the room is judged by the same openings it answers. Spring Boot 4.2.1, smart-home-sdk 1.33.0; no
+  migration. PR #52; deployed 2026-12-24, digest sha256:94be4a29 matches Docker Hub, a clean start; all 17 sensors known
+  within the first minute; the dashboard and aircon-service read as before)
 - **1.25.0** (2026-12-12, HAS-601, epic HAS-588: the sauna leaves the service - the room `sauna` gone from `HomeConfig`, so
   `GET /rooms` lists 14 rooms, `/rooms/sauna` and its history answer 404 `NOT_FOUND_ROOM` and the silence check no
   longer watches it; the Gen1 poll of the probe (registry 138, `Gen1Thermometers`, `heating.thermometer.gen1-poll` of
