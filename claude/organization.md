@@ -79,7 +79,7 @@ Do not confuse `api-gateway-service` (HTTP edge) with `amx-service` (AMX hardwar
 |---|---|---|---|
 | `cholewa-commons` | Common utilities: the error contract, the pooled R2DBC factory, English validation messages, the RabbitMQ connection name, `NotificationPublisher`, the required properties, `DomainExceptionProcessor`, Logbook in the reactive chain, the scheduler pool and `ScheduledPass`. | ai, aircon, amx, api-gateway, appliance, blinds, boiler, database, energy, gate, heating, light, media, notification, presence, safety, sauna, shelly-cloud, water, weather | **2.0.0** (HAS-494) |
 | `cholewa-security` | Security / auth. | none yet — kept for possible future auth in `api-gateway-service` | **1.0.0** |
-| `smart-home-sdk` | Shared domain / API models (household, device registry, calendar, device events, household notifications, waste collections). | aircon, amx, appliance, blinds, boiler, database, energy, gate, heating, light, media, notification, presence, safety, sauna, shelly-cloud, water, weather | **1.32.0** (HAS-623) |
+| `smart-home-sdk` | Shared domain / API models (household, device registry, calendar, device events, household notifications, waste collections). | aircon, amx, appliance, blinds, boiler, database, energy, gate, heating, light, media, notification, presence, safety, sauna, shelly-cloud, water, weather | **1.33.0** (HAS-635) |
 | `shelly-client` | Models of what a Shelly answers and publishes, reactive HTTP clients (Gen2+ RPC, Gen1) and the MQTT decoder. | sauna, light, heating, blinds, water, weather (2.9.0); energy, boiler (2.8.0 - its clients switched off in boiler); aircon, appliance, gate, media (2.7.0); shelly-cloud (still on 1.0.0) | **2.9.0** (HAS-595) |
 
 Versions in the services (2026-11-07): `cholewa-commons` 2.0.0 on aircon, api-gateway, appliance, database, energy, gate, heating, light, media, notification, presence, boiler, amx, sauna, blinds, water and weather; 1.14.0 on safety;
@@ -182,6 +182,13 @@ every consumer:
   only, so no consumer moves for them; database-service (HAS-624, HAS-625), notification-service (HAS-626) and the
   dashboard (HAS-627) take 1.32.0 with their tasks, and a new fraction later is read by all three before a day is stored
   with it.
+  **The rain (1.33.0, HAS-635, epic HAS-630)**: `HouseholdEvent` gains `rain started`, `rain over` and `room opening open
+  rain` (all `reminder` 0), `HouseholdNotification` the optional `rainfall` (mm, 0-1000) and `openingsKnown` (no default -
+  missing means nothing was said). `rain started`: `subject` the station, `occurredAt` the start, `openingsKnown` with the
+  open watched sensors in `devices` - an empty list never travels, so **all closed is `openingsKnown` true without
+  `devices`**; `rain over`: `occurredAt` the last rise, `openSince` the start of the rain, `rainfall`; `room opening open
+  rain`: `subject` the sensor, `room`. notification-service (HAS-636) reads them before weather-service publishes them
+  (HAS-638, HAS-639).
 - **`shelly-client` 2.0.0** registers three beans in every WebFlux application that bumps it
   (`ShellyRpcClient`, `ShellyGen1Client`, `ShellyMqttDecoder`; `shelly.client.enabled: false`
   keeps them out). States are text, not enums; what a device did not send is `null`; nothing
